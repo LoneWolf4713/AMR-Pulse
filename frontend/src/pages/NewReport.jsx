@@ -1,4 +1,5 @@
 import { useState } from "react";
+import "./NewReport.css";
 
 const initialFormData = {
   workerId: "",
@@ -9,9 +10,10 @@ const initialFormData = {
   consent: false,
 };
 
-function NewReport({ onBack }) {
+function NewReport({ onSubmit, onBack }) {
   const [formData, setFormData] = useState(initialFormData);
   const [submitted, setSubmitted] = useState(false);
+  const [savedReport, setSavedReport] = useState(null);
 
   function handleChange(event) {
     const { name, value, type, checked } = event.target;
@@ -24,13 +26,8 @@ function NewReport({ onBack }) {
 
   function handleSubmit(event) {
     event.preventDefault();
-
-    if (!formData.consent) {
-      alert("Please confirm that consent has been obtained.");
-      return;
-    }
-
-    console.log("Report submitted:", formData);
+    const saved = onSubmit(formData);
+    setSavedReport(saved);
     setSubmitted(true);
   }
 
@@ -40,14 +37,31 @@ function NewReport({ onBack }) {
         <div className="success-panel">
           <div className="success-icon">✓</div>
 
-          <p className="eyebrow">REPORT RECEIVED</p>
+          <p className="eyebrow">REPORT {savedReport.id} SAVED</p>
 
-          <h3>Your report is ready for analysis</h3>
+          <h3>Analysis complete</h3>
 
-          <p>
-            The next version will send this report to the backend for speech
-            processing and possible misuse classification.
-          </p>
+          {savedReport.categories.length > 0 ? (
+            <>
+              <p>Possible patterns flagged for review:</p>
+              <div className="chip-list">
+                {savedReport.categories.map((category) => (
+                  <span className="chip" key={category}>
+                    {category}
+                  </span>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p>
+              No misuse pattern was detected by the current rules. This does not
+              confirm that the medicine was used correctly.
+            </p>
+          )}
+
+          {savedReport.needsReview && (
+            <p>This report is marked for human review.</p>
+          )}
 
           <button className="primary-button" onClick={onBack}>
             Return to dashboard

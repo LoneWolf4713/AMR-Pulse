@@ -3,6 +3,7 @@
     "Segoe UI", sans-serif;
   color: #e9f2f3;
   background: #07151d;
+  color-scheme: dark;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -336,5 +337,71 @@ h2 {
 
   .primary-button {
     width: 100%;
+  }
+}
+
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.chip {
+  border: 1px solid rgba(228, 164, 150, 0.4);
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: rgba(201, 93, 70, 0.12);
+  color: #f0c4ba;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.patterns-panel {
+  margin-top: 22px;
+}
+
+.pattern-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.pattern-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr) 32px;
+  align-items: center;
+  gap: 14px;
+  color: #c9dfe1;
+  font-size: 14px;
+}
+
+.pattern-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.pattern-bar div {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #65b29e, #70b6a4);
+}
+
+.pattern-row strong {
+  text-align: right;
+  color: #efffff;
+}
+
+@media (max-width: 700px) {
+  .pattern-row {
+    grid-template-columns: 1fr 40px;
+  }
+
+  .pattern-bar {
+    grid-column: 1 / -1;
+    order: 3;
   }
 }
