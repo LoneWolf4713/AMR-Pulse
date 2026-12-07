@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, intakeAudio, transcribeAudio } from "../api";
 import ReportRecordDetails from "../components/ReportRecordDetails";
+import { DEMO_AUDIO_SAMPLES } from "../utils/demoAudioSamples";
 import {
   DOMAIN_DEFAULT_SETTINGS,
   DOMAIN_OPTIONS,
@@ -48,6 +49,8 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
   const [recordSeconds, setRecordSeconds] = useState(0);
 
   const [asrMeta, setAsrMeta] = useState(null);
+  const [selectedSample, setSelectedSample] = useState(null);
+  const [loadingSampleId, setLoadingSampleId] = useState("");
   const [transcribing, setTranscribing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -90,6 +93,7 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
     setAudioBlob(null);
     setAudioName("");
     setAsrMeta(null);
+    setSelectedSample(null);
     setAudioUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
       return "";
@@ -126,6 +130,7 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
 
   async function startRecording() {
     setErrorMessage("");
+    setSelectedSample(null);
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setErrorMessage("Browser audio recording is unavailable. Please upload an audio file instead.");
       return;
@@ -189,7 +194,35 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
   function handleFileUpload(event) {
     const file = event.target.files?.[0];
     if (!file) return;
+    setSelectedSample(null);
     attachAudio(file, file.name);
+  }
+
+  async function handleSelectDemoSample(sample) {
+    setErrorMessage("");
+    setLoadingSampleId(sample.id);
+    try {
+      const response = await fetch(sample.url);
+      if (!response.ok) {
+        throw new Error(`Could not load demo audio ${sample.filename} (HTTP ${response.status}).`);
+      }
+      const wavBlob = await response.blob();
+      const wavFile = new File([wavBlob], sample.filename, { type: "audio/wav" });
+      setSelectedSample(sample);
+      attachAudio(wavFile, sample.filename);
+      setFormData((prev) => ({
+        ...prev,
+        domain: sample.domain,
+        language: sample.language,
+        subjectOrSetting: settingEdited
+          ? prev.subjectOrSetting
+          : DOMAIN_DEFAULT_SETTINGS[sample.domain] || prev.subjectOrSetting,
+      }));
+    } catch (err) {
+      setErrorMessage(err?.message || "Failed to load demo TTS sample.");
+    } finally {
+      setLoadingSampleId("");
+    }
   }
 
   async function handleTranscribeVoice() {
@@ -348,6 +381,30 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
               </button>
             </div>
           </div>
+
+          {selectedSample && (
+            <div className="sample-ground-truth-banner">
+              <div className="sample-gt-header">
+                <span className="sample-gt-badge">Expected Demo Result</span>
+                <strong>{selectedSample.filename}</strong>
+              </div>
+              <div className="sample-gt-metrics">
+                <span>
+                  Antibiotic: <strong>{selectedSample.expectedDrug}</strong> ({selectedSample.expectedDrugClass}, RxCUI {selectedSample.expectedRxCui})
+                </span>
+                <span>
+                  Domain: <strong>{selectedSample.domain}</strong>
+                </span>
+                <span>
+                  Assertion: <strong>{selectedSample.expectedAssertion}</strong>
+                </span>
+                <span>
+                  Flagged: <strong>{selectedSample.expectedFlagged ? "Yes" : "No"}</strong>
+                </span>
+              </div>
+              <p className="sample-gt-meaning">{selectedSample.textEn}</p>
+            </div>
+          )}
 
           <ReportRecordDetails
             record={submittedRecord}
@@ -538,6 +595,60 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
               </>
             )}
           </div>
+
+          <div className="demo-samples-section">
+            <div className="demo-samples-header">
+              <span className="demo-samples-title">Demo TTS Audio Samples (indic-parler-tts Kannada)</span>
+              <span className="demo-samples-hint">Click a clip to load audio + expected antibiotic check</span>
+            </div>
+            <div className="demo-samples-grid">
+              {DEMO_AUDIO_SAMPLES.map((sample) => {
+                const isActive = selectedSample?.id === sample.id;
+                const isBusy = loadingSampleId === sample.id;
+                return (
+                  <button
+                    key={sample.id}
+                    type="button"
+                    className={`demo-sample-card ${isActive ? "demo-sample-card-active" : ""}`}
+                    onClick={() => handleSelectDemoSample(sample)}
+                    disabled={isRecording || transcribing || submitting || Boolean(loadingSampleId)}
+                  >
+                    <div className="demo-sample-top">
+                      <strong>{sample.shortLabel}</strong>
+                      <span className="demo-sample-id">{isBusy ? "Loading..." : sample.id}</span>
+                    </div>
+                    <span className="demo-sample-meta">
+                      {sample.expectedDrug} · RxCUI {sample.expectedRxCui} · {sample.domain} · {sample.expectedAssertion}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {selectedSample && (
+            <div className="sample-ground-truth-banner">
+              <div className="sample-gt-header">
+                <span className="sample-gt-badge">Selected Sample Ground Truth</span>
+                <strong>{selectedSample.filename}</strong>
+              </div>
+              <div className="sample-gt-metrics">
+                <span>
+                  Antibiotic: <strong>{selectedSample.expectedDrug}</strong> ({selectedSample.expectedDrugClass}, RxCUI {selectedSample.expectedRxCui})
+                </span>
+                <span>
+                  Domain: <strong>{selectedSample.domain}</strong>
+                </span>
+                <span>
+                  Assertion: <strong>{selectedSample.expectedAssertion}</strong>
+                </span>
+                <span>
+                  Flagged: <strong>{selectedSample.expectedFlagged ? "Yes" : "No"}</strong>
+                </span>
+              </div>
+              <p className="sample-gt-meaning">Spoken meaning: {selectedSample.textEn}</p>
+            </div>
+          )}
 
           {audioUrl && (
             <div className="audio-preview-row">

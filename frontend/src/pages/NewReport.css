@@ -212,6 +212,134 @@
   min-width: 220px;
 }
 
+.demo-samples-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(182, 224, 225, 0.12);
+}
+
+.demo-samples-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.demo-samples-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #a9d8ce;
+}
+
+.demo-samples-hint {
+  font-size: 12px;
+  color: #88a4a9;
+}
+
+.demo-samples-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.demo-sample-card {
+  display: grid;
+  gap: 5px;
+  text-align: left;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(182, 224, 225, 0.18);
+  background: rgba(255, 255, 255, 0.035);
+  color: #d9eaec;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, transform 120ms ease;
+}
+
+.demo-sample-card:hover:not(:disabled) {
+  border-color: rgba(112, 182, 164, 0.55);
+  background: rgba(112, 182, 164, 0.1);
+}
+
+.demo-sample-card-active {
+  border-color: #70b6a4;
+  background: rgba(112, 182, 164, 0.16);
+  box-shadow: 0 0 0 1px rgba(112, 182, 164, 0.3);
+}
+
+.demo-sample-card:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.demo-sample-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.demo-sample-id {
+  font-size: 11px;
+  font-weight: 700;
+  color: #7fc4b5;
+  border: 1px solid rgba(112, 182, 164, 0.35);
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+
+.demo-sample-meta {
+  font-size: 12px;
+  color: #96b0b5;
+}
+
+.sample-ground-truth-banner {
+  margin-top: 14px;
+  margin-bottom: 14px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(112, 182, 164, 0.32);
+  background: rgba(17, 46, 56, 0.58);
+  display: grid;
+  gap: 8px;
+}
+
+.sample-gt-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #e9f2f3;
+}
+
+.sample-gt-badge {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #07151d;
+  background: #70b6a4;
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+
+.sample-gt-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 13px;
+  color: #c9dfe1;
+}
+
+.sample-gt-meaning {
+  margin: 0;
+  font-size: 13px;
+  color: #9bb8bd;
+  line-height: 1.45;
+}
+
 /* ---------- Result view ---------- */
 .result-panel {
   padding: 29px;
