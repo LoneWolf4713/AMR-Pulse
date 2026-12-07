@@ -1,12 +1,12 @@
-function Header({ backendOnline, healthInfo, onNavigateDashboard }) {
+function Header({ activePage, onNavigate, backendOnline, healthInfo }) {
   let statusText = "Checking local AI...";
   let statusClass = "status-checking";
 
   if (backendOnline === true) {
-    statusText = "Local AI Online";
+    statusText = "RTX 3050 Local · Online";
     statusClass = "status-online";
   } else if (backendOnline === false) {
-    statusText = "Offline Fallback Mode";
+    statusText = "Offline Fallback";
     statusClass = "status-offline";
   }
 
@@ -17,22 +17,46 @@ function Header({ backendOnline, healthInfo, onNavigateDashboard }) {
 
   return (
     <header className="topbar">
-      <button
-        type="button"
-        className="brand brand-button"
-        onClick={onNavigateDashboard}
-      >
-        <div className="brand-mark">A</div>
+      <div className="topbar-inner">
+        <button
+          type="button"
+          className="brand"
+          onClick={() => onNavigate("overview")}
+        >
+          <span className="brand-name">AMR Pulse</span>
+          <span className="brand-tag">IIIT Delhi · Group 5</span>
+        </button>
 
-        <div>
-          <h1>AMR Pulse</h1>
-          <p>Community surveillance platform</p>
+        <nav className="nav-pills" aria-label="Primary Navigation">
+          <button
+            type="button"
+            className={`nav-pill ${activePage === "overview" ? "active" : ""}`}
+            onClick={() => onNavigate("overview")}
+          >
+            1. Overview
+          </button>
+          <button
+            type="button"
+            className={`nav-pill ${activePage === "intake" ? "active" : ""}`}
+            onClick={() => onNavigate("intake")}
+          >
+            2. Log a Report
+          </button>
+          <button
+            type="button"
+            className={`nav-pill ${activePage === "verify" ? "active" : ""}`}
+            onClick={() => onNavigate("verify")}
+          >
+            3. Verify &amp; Analytics
+          </button>
+        </nav>
+
+        <div className="top-status">
+          <div className={`status-pill ${statusClass}`} title={titleHint}>
+            <span className="status-dot"></span>
+            <span>{statusText}</span>
+          </div>
         </div>
-      </button>
-
-      <div className={`status ${statusClass}`} title={titleHint}>
-        <span className="status-dot"></span>
-        <span>{statusText}</span>
       </div>
     </header>
   );

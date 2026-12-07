@@ -10,6 +10,7 @@ import {
 import Header from "./components/Header";
 import Dashboard from "./pages/Dashboard";
 import NewReport from "./pages/NewReport";
+import Overview from "./pages/Overview";
 import {
   buildOfflineReportRecord,
   computeOfflineWardSummaries,
@@ -29,7 +30,7 @@ function loadStoredReports() {
 }
 
 function App() {
-  const [activePage, setActivePage] = useState("dashboard");
+  const [activePage, setActivePage] = useState("overview");
   const [reports, setReports] = useState(loadStoredReports);
   const [remoteWardSummaries, setRemoteWardSummaries] = useState([]);
   const [backendOnline, setBackendOnline] = useState(null);
@@ -82,6 +83,11 @@ function App() {
     return () => controller.abort();
   }, [applyBackendSnapshot, applyOfflineFallback]);
 
+  function handleNavigate(page) {
+    setActivePage(page);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   async function handleRetryConnection() {
     setLoadingData(true);
     try {
@@ -102,6 +108,11 @@ function App() {
     if (backendOnline === true) return remoteWardSummaries;
     return computeOfflineWardSummaries(reports, true);
   }, [backendOnline, remoteWardSummaries, reports]);
+
+  const pendingCount = useMemo(
+    () => reports.filter((r) => r.audit_trail?.review_status === "pending_review").length,
+    [reports]
+  );
 
   async function refreshWardAnalytics() {
     try {
@@ -188,47 +199,55 @@ function App() {
   return (
     <div className="app">
       <Header
+        activePage={activePage}
+        onNavigate={handleNavigate}
         backendOnline={backendOnline}
         healthInfo={healthInfo}
-        onNavigateDashboard={() => setActivePage("dashboard")}
       />
 
-      <main className="dashboard">
+      <main>
         {backendOnline === false && (
-          <div className="offline-banner" role="status">
-            <div>
-              <strong>Local AI server offline.</strong> Running in browser
-              fallback mode (local rule classifier &amp; device storage). Start
-              FastAPI on <code>127.0.0.1:8000</code> for Kannada ASR, Gemma 4
-              extraction, C4M coding, and FHIR R4 export.
+          <div className="offline-banner-wrap">
+            <div className="offline-banner" role="status">
+              <div>
+                <strong>Local AI server offline.</strong> Running in browser fallback mode (local rule classifier &amp; device storage). Start FastAPI on <strong>127.0.0.1:8000</strong> for Kannada ASR, Gemma 4 extraction, C4M coding, and FHIR R4 export.
+              </div>
+              <button
+                type="button"
+                className="btn-editorial-secondary btn-editorial-small"
+                onClick={handleRetryConnection}
+              >
+                Retry connection
+              </button>
             </div>
-            <button
-              type="button"
-              className="secondary-button small-button"
-              onClick={handleRetryConnection}
-            >
-              Retry connection
-            </button>
           </div>
         )}
 
-        {activePage === "dashboard" && (
+        {activePage === "overview" && (
+          <Overview
+            pendingCount={pendingCount}
+            onLogReport={() => handleNavigate("intake")}
+            onVerifyReports={() => handleNavigate("verify")}
+          />
+        )}
+
+        {activePage === "intake" && (
+          <NewReport
+            onSubmit={addReport}
+            onIntakeResult={handleIntakeResult}
+            onBack={() => handleNavigate("verify")}
+            backendOnline={backendOnline === true}
+          />
+        )}
+
+        {activePage === "verify" && (
           <Dashboard
             reports={reports}
             wardSummaries={wardSummaries}
             backendOnline={backendOnline === true}
             loadingData={loadingData}
-            onNewReport={() => setActivePage("new-report")}
+            onNewReport={() => handleNavigate("intake")}
             onReviewReport={handleReviewReport}
-          />
-        )}
-
-        {activePage === "new-report" && (
-          <NewReport
-            onSubmit={addReport}
-            onIntakeResult={handleIntakeResult}
-            onBack={() => setActivePage("dashboard")}
-            backendOnline={backendOnline === true}
           />
         )}
       </main>

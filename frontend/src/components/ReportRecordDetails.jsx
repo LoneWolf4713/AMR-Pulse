@@ -10,20 +10,19 @@ const ASSERTION_LABELS = {
 };
 
 const REVIEW_LABELS = {
-  pending_review: "Pending Review",
-  approved: "Approved",
-  rejected: "Rejected",
+  pending_review: "Awaiting Human Verification",
+  approved: "Approved for Analytics",
+  rejected: "Rejected by Reviewer",
 };
 
 function formatValue(val) {
-  if (val === null || val === undefined || val === "") return "—";
+  if (val === null || val === undefined || val === "") return "None";
   if (typeof val === "boolean") return val ? "Yes" : "No";
   return String(val);
 }
 
-function ReportRecordDetails({ record, asrMeta = null, backendOnline = false }) {
+function ReportRecordDetails({ record, backendOnline = false }) {
   const [fhirBundle, setFhirBundle] = useState(null);
-  const [fhirOpen, setFhirOpen] = useState(false);
   const [fhirLoading, setFhirLoading] = useState(false);
   const [fhirError, setFhirError] = useState("");
 
@@ -38,21 +37,17 @@ function ReportRecordDetails({ record, asrMeta = null, backendOnline = false }) 
   const reviewStatus = audit.review_status || "pending_review";
   const quoteParts = splitQuoteParts(record.transcript, audit.supporting_quote);
 
-  async function handleFhirExport() {
+  async function handleFhirLoad() {
     if (record._offline || !backendOnline) {
       setFhirError("HL7 FHIR R4 export requires the local AI backend server to be online.");
       return;
     }
-    if (fhirBundle) {
-      setFhirOpen((prev) => !prev);
-      return;
-    }
+    if (fhirBundle) return;
     setFhirLoading(true);
     setFhirError("");
     try {
       const bundle = await fetchFhirBundle(vc.signal_id);
       setFhirBundle(bundle);
-      setFhirOpen(true);
     } catch (err) {
       setFhirError(err?.message || "Failed to export HL7 FHIR R4 bundle.");
     } finally {
@@ -60,16 +55,13 @@ function ReportRecordDetails({ record, asrMeta = null, backendOnline = false }) 
     }
   }
 
-  const visitFields = [
+  const allFields18 = [
     ["Signal ID", vc.signal_id],
     ["Household Code", vc.household_code],
     ["Ward", vc.ward],
     ["Visit Week", vc.visit_week],
     ["Domain", vc.domain],
     ["Subject / Setting", vc.subject_or_setting],
-  ];
-
-  const evidenceFields = [
     ["Drug Name", ev.drug_name],
     ["Drug Class", ev.drug_class],
     ["Access Source", ev.access_source],
@@ -78,222 +70,187 @@ function ReportRecordDetails({ record, asrMeta = null, backendOnline = false }) 
     ["Exposure / Disposal", ev.exposure_or_disposal_route],
     ["Event Timing", ev.event_timing],
     ["Assertion Status", ASSERTION_LABELS[assertion] || assertion],
-  ];
-
-  const auditFields = [
     ["Supporting Quote", audit.supporting_quote],
     ["Uncertainty Flag", audit.uncertainty_flag],
     ["Review Status", REVIEW_LABELS[reviewStatus] || reviewStatus],
     ["Schema Version", audit.model_schema_version],
   ];
 
+  const rxnormLabel = term.rxnorm
+    ? `RxNorm ${term.rxnorm.code}: ${term.rxnorm.display}`
+    : "RxNorm: None mapped";
+
   return (
-    <div className="record-details">
-      <div className="record-badges-row">
-        <span className="meta-pill meta-pill-id">{vc.signal_id}</span>
-        <span className={`review-badge review-${reviewStatus}`}>
+    <div style={{ display: "grid", gap: "20px" }}>
+      <div>
+        <p className="eyebrow-label">
+          {vc.signal_id} · {vc.ward} · {record.worker_id || "ASHA"}
+        </p>
+        <h3
+          style={{
+            fontSize: "24px",
+            fontWeight: 700,
+            letterSpacing: "-0.02em",
+            marginBottom: "6px",
+          }}
+        >
+          {ev.drug_name || "No specific drug"} ({ev.drug_class || "Unknown"}) ·{" "}
           {REVIEW_LABELS[reviewStatus] || reviewStatus}
-        </span>
-        <span className={`assertion-badge assertion-${assertion}`}>
-          Assertion: {ASSERTION_LABELS[assertion] || assertion}
-        </span>
-        {record.language && <span className="meta-pill">{record.language}</span>}
-        {record.worker_id && <span className="meta-pill">Worker: {record.worker_id}</span>}
+        </h3>
+        <p style={{ margin: 0, fontSize: "15px", color: "var(--ink-secondary)" }}>
+          {ev.risk_behaviour && ev.risk_behaviour !== "none_reported"
+            ? `${ev.risk_behaviour} · ${ev.access_source || "source unmentioned"}`
+            : "Structured community observation awaiting verification."}
+        </p>
       </div>
 
-      {asrMeta && (
-        <div className="asr-meta-banner">
-          <span className="asr-badge-title">Local ASR</span>
-          <span>Model: {asrMeta.model}</span>
-          <span>Lang: {asrMeta.detected_language}</span>
-          <span>Duration: {Number(asrMeta.duration_s).toFixed(1)}s</span>
-          <span>Latency: {Number(asrMeta.latency_s).toFixed(2)}s</span>
-        </div>
-      )}
-
-      <div className="transcript-box">
-        <div className="transcript-box-header">
-          <span className="eyebrow" style={{ margin: 0 }}>
-            TRANSCRIPT &amp; VERBATIM QUOTE GROUNDING
+      <div className="transcript-canvas">
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "baseline",
+            gap: "12px",
+            marginBottom: "8px",
+            flexWrap: "wrap",
+          }}
+        >
+          <span
+            style={{
+              fontSize: "12px",
+              fontWeight: 600,
+              color: quoteParts.grounded ? "var(--green)" : "var(--amber)",
+              textTransform: "uppercase",
+              letterSpacing: "0.05em",
+            }}
+          >
+            {quoteParts.grounded
+              ? "Verbatim Evidence Quote Grounded"
+              : "Transcript & Evidence Quote"}
           </span>
-          {audit.supporting_quote ? (
-            <span className={quoteParts.grounded ? "ground-ok" : "ground-warn"}>
-              {quoteParts.grounded ? "Verbatim quote grounded" : "Quote not found verbatim"}
+          {record.language && (
+            <span style={{ fontSize: "12px", color: "var(--ink-muted)" }}>
+              {record.language}
             </span>
-          ) : (
-            <span className="ground-muted">No supporting quote</span>
           )}
         </div>
-        <p className="transcript-text">
+        <div>
           {quoteParts.grounded ? (
             <>
               {quoteParts.before}
-              <mark className="quote-highlight">{quoteParts.match}</mark>
+              <span className="quote-mark">{quoteParts.match}</span>
               {quoteParts.after}
             </>
           ) : (
             record.transcript
           )}
-        </p>
-      </div>
-
-      {(record.categories?.length > 0 || record.safety_flags?.length > 0) && (
-        <div className="tags-section">
-          {record.categories?.length > 0 && (
-            <div className="tag-group">
-              <span className="tag-group-label">Misuse Categories</span>
-              <div className="tag-row">
-                {record.categories.map((cat) => (
-                  <span className="chip" key={cat}>
-                    {cat}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {record.safety_flags?.length > 0 && (
-            <div className="tag-group">
-              <span className="tag-group-label">Safety &amp; Audit Flags</span>
-              <div className="tag-row">
-                {record.safety_flags.map((flag) => (
-                  <span className="safety-flag-badge" key={flag}>
-                    {flag}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
-      )}
-
-      <div className="terminology-section">
-        <span className="tag-group-label">C4M Clinical Terminology Bindings</span>
-        <div className="tag-row">
-          {term.rxnorm ? (
-            <span className="ontology-badge ontology-rxnorm">
-              RxNorm {term.rxnorm.code}: {term.rxnorm.display}
-            </span>
-          ) : (
-            <span className="ontology-badge ontology-muted">RxNorm: None mapped</span>
-          )}
-
-          {term.symptoms?.map((sym) => (
-            <span className="ontology-group" key={sym.term}>
-              {sym.snomed && (
-                <span className="ontology-badge ontology-snomed">
-                  SNOMED CT {sym.snomed.code}: {sym.snomed.display}
-                </span>
-              )}
-              {sym.icd10cm && (
-                <span className="ontology-badge ontology-icd">
-                  ICD-10-CM {sym.icd10cm.code}: {sym.icd10cm.display}
-                </span>
-              )}
-              {!sym.snomed && !sym.icd10cm && (
-                <span className="ontology-badge ontology-muted">
-                  Symptom: {sym.term}
-                </span>
-              )}
-            </span>
-          ))}
-
-          {term.dose_unit_ucum && (
-            <span className="ontology-badge ontology-ucum">
-              UCUM Dose: {term.dose_unit_ucum.code} ({term.dose_unit_ucum.display})
-            </span>
-          )}
-
-          {term.duration_ucum && (
-            <span className="ontology-badge ontology-ucum">
-              UCUM Duration: {term.duration_days ?? ""} {term.duration_ucum.code}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="fields-18-container">
-        <div className="field-section-card">
-          <h5>Visit Context (6)</h5>
-          <dl className="field-dl">
-            {visitFields.map(([label, val]) => (
-              <div className="field-pair" key={label}>
-                <dt>{label}</dt>
-                <dd>{formatValue(val)}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-
-        <div className="field-section-card">
-          <h5>Reported Evidence (8)</h5>
-          <dl className="field-dl">
-            {evidenceFields.map(([label, val]) => (
-              <div className="field-pair" key={label}>
-                <dt>{label}</dt>
-                <dd>{formatValue(val)}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-
-        <div className="field-section-card">
-          <h5>Audit Trail (4)</h5>
-          <dl className="field-dl">
-            {auditFields.map(([label, val]) => (
-              <div className="field-pair" key={label}>
-                <dt>{label}</dt>
-                <dd>{formatValue(val)}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </div>
-
-      {record.reviewed_by && (
-        <div className="review-meta-line">
-          Reviewed by <strong>{record.reviewed_by}</strong>
-          {record.reviewed_at ? ` on ${new Date(record.reviewed_at).toLocaleString()}` : ""}
-          {record.review_notes ? ` — "${record.review_notes}"` : ""}
-        </div>
-      )}
-
-      <div className="fhir-actions-row">
-        <button
-          type="button"
-          className="secondary-button small-button"
-          onClick={handleFhirExport}
-          disabled={fhirLoading}
-        >
-          {fhirLoading
-            ? "Loading FHIR R4..."
-            : fhirBundle
-              ? fhirOpen
-                ? "Hide HL7 FHIR R4 JSON"
-                : "View HL7 FHIR R4 JSON"
-              : "Export HL7 FHIR R4 JSON"}
-        </button>
-
-        {fhirBundle && (
-          <button
-            type="button"
-            className="secondary-button small-button"
-            onClick={() =>
-              downloadJsonFile(fhirBundle, `fhir-${vc.signal_id || "report"}.json`)
-            }
-          >
-            Download FHIR .json
-          </button>
+        {audit.supporting_quote && !quoteParts.grounded && (
+          <div className="english-gloss">
+            <strong>Supporting quote:</strong> {audit.supporting_quote}
+          </div>
         )}
       </div>
 
-      {fhirError && <p className="inline-error">{fhirError}</p>}
+      <div className="coding-strip" style={{ margin: 0 }}>
+        <span className="code-pill pill-blue">Domain: {vc.domain || "Human"}</span>
+        <span
+          className={`code-pill ${
+            assertion === "denied"
+              ? "pill-green"
+              : assertion === "reported"
+                ? "pill-red"
+                : "pill-amber"
+          }`}
+        >
+          Assertion: {ASSERTION_LABELS[assertion] || assertion}
+        </span>
+        <span className={`code-pill ${term.rxnorm ? "pill-green" : ""}`}>
+          {rxnormLabel}
+        </span>
+        {term.symptoms?.map((sym) => (
+          <span className="code-pill" key={sym.term}>
+            {sym.snomed ? `SNOMED ${sym.snomed.code}` : sym.term}
+            {sym.icd10cm ? ` · ICD-10 ${sym.icd10cm.code}` : ""}
+          </span>
+        ))}
+        {term.dose_unit_ucum && (
+          <span className="code-pill">
+            UCUM Dose: {term.dose_unit_ucum.code} ({term.dose_unit_ucum.display})
+          </span>
+        )}
+        {term.duration_ucum && (
+          <span className="code-pill">
+            UCUM Duration: {term.duration_days ?? ""} {term.duration_ucum.code}
+          </span>
+        )}
+        {record.safety_flags?.map((flag) => (
+          <span className="code-pill pill-amber" key={flag}>
+            {flag}
+          </span>
+        ))}
+      </div>
 
-      {fhirOpen && fhirBundle && (
-        <pre className="fhir-json-preview">
-          {JSON.stringify(fhirBundle, null, 2)}
-        </pre>
+      {record.reviewed_by && (
+        <div style={{ fontSize: "13px", color: "var(--ink-secondary)" }}>
+          Reviewed by <strong>{record.reviewed_by}</strong>
+          {record.reviewed_at ? ` on ${new Date(record.reviewed_at).toLocaleString()}` : ""}
+          {record.review_notes ? `: "${record.review_notes}"` : ""}
+        </div>
       )}
+
+      <div>
+        <details className="editorial-disclosure">
+          <summary>Inspect all 18 structured surveillance fields</summary>
+          <div className="disclosure-body">
+            <dl className="kv-list">
+              {allFields18.map(([label, val]) => (
+                <div className="kv-item" key={label}>
+                  <dt>{label}</dt>
+                  <dd className="tabular">{formatValue(val)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </details>
+
+        <details
+          className="editorial-disclosure"
+          onToggle={(e) => {
+            if (e.currentTarget.open && !fhirBundle && !fhirLoading) {
+              handleFhirLoad();
+            }
+          }}
+        >
+          <summary>Inspect HL7 FHIR R4 collection Bundle</summary>
+          <div className="disclosure-body">
+            {fhirLoading && (
+              <p style={{ fontSize: "13px", color: "var(--ink-secondary)" }}>
+                Loading HL7 FHIR R4 bundle...
+              </p>
+            )}
+            {fhirError && <p className="inline-error">{fhirError}</p>}
+            {fhirBundle && (
+              <div style={{ display: "grid", gap: "12px" }}>
+                <div>
+                  <button
+                    type="button"
+                    className="btn-editorial-secondary btn-editorial-small"
+                    onClick={() =>
+                      downloadJsonFile(fhirBundle, `fhir-${vc.signal_id || "report"}.json`)
+                    }
+                  >
+                    Download FHIR .json
+                  </button>
+                </div>
+                <pre className="fhir-surface tabular">
+                  {JSON.stringify(fhirBundle, null, 2)}
+                </pre>
+              </div>
+            )}
+          </div>
+        </details>
+      </div>
     </div>
   );
 }
