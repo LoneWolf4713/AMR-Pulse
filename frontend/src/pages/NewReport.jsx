@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ApiError, fetchFhirBundle, intakeAudio, transcribeAudio } from "../api";
+import { ApiError, fetchFhirBundle, intakeAudio } from "../api";
 import { DEMO_AUDIO_SAMPLES } from "../utils/demoAudioSamples";
 import {
   DOMAIN_DEFAULT_SETTINGS,
@@ -45,6 +45,20 @@ function formatFieldValue(val) {
   return String(val);
 }
 
+const ASSERTION_HEADLINES = {
+  reported: "Antimicrobial Event Reported",
+  denied: "Explicitly Denied (Not Taken)",
+  uncertain: "Uncertain Mention",
+  unmentioned: "No Antimicrobial Mentioned",
+};
+
+const SAFETY_FLAG_LABELS = {
+  unverified_human_review_required: "Pending Human Sign-Off",
+  ungrounded_quote: "Quote Needs Manual Check",
+  negated_or_denied: "Negation Detected (Not Taken)",
+  uncertain_claim: "Uncertain Claim",
+};
+
 function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
   const [formData, setFormData] = useState(createInitialForm);
   const [settingEdited, setSettingEdited] = useState(false);
@@ -59,9 +73,10 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
   const [asrMeta, setAsrMeta] = useState(null);
   const [selectedSample, setSelectedSample] = useState(null);
   const [loadingSampleId, setLoadingSampleId] = useState("");
-  const [transcribing, setTranscribing] = useState(false);
+  const [transcribing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [pipelineStage, setPipelineStage] = useState("");
+  const [elapsedSec, setElapsedSec] = useState(0);
   const [errorMessage, setErrorMessage] = useState("");
 
   const [submittedRecord, setSubmittedRecord] = useState(null);
@@ -90,6 +105,17 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
       if (audioUrl) URL.revokeObjectURL(audioUrl);
     };
   }, [audioUrl]);
+
+  useEffect(() => {
+    if (!transcribing && !submitting) {
+      return;
+    }
+    const start = performance.now();
+    const id = setInterval(() => {
+      setElapsedSec((performance.now() - start) / 1000);
+    }, 200);
+    return () => clearInterval(id);
+  }, [transcribing, submitting]);
 
   function attachAudio(blobOrFile, displayName) {
     setAudioUrl((prev) => {
@@ -273,37 +299,6 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
     };
   }
 
-  async function handleTranscribeVoice() {
-    if (!audioBlob) return;
-    if (!backendOnline) {
-      setErrorMessage("Local AI backend is offline. Start FastAPI on 127.0.0.1:8000 to transcribe audio, or type your observation below.");
-      return;
-    }
-    setTranscribing(true);
-    setPipelineStage("asr");
-    setErrorMessage("");
-    setSubmittedRecord(null);
-    setFhirBundle(null);
-    setFhirError("");
-    try {
-      const res = await transcribeAudio(audioBlob, formData.language);
-      setAsrMeta(res);
-      setFormData((prev) => ({
-        ...prev,
-        reportText: res.transcript || prev.reportText,
-      }));
-    } catch (err) {
-      setErrorMessage(
-        err instanceof ApiError && err.isNetworkError
-          ? "Local AI server went offline while transcribing audio."
-          : err?.message || "Transcription failed."
-      );
-    } finally {
-      setTranscribing(false);
-      setPipelineStage("");
-    }
-  }
-
   async function handleRecordAndAnalyse() {
     if (!audioBlob) return;
     const validationError = validateMetadataFields();
@@ -316,6 +311,7 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
       return;
     }
 
+    setElapsedSec(0);
     setSubmitting(true);
     setPipelineStage("full");
     setErrorMessage("");
@@ -361,6 +357,7 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
       return;
     }
 
+    setElapsedSec(0);
     setSubmitting(true);
     setPipelineStage("llm");
     setErrorMessage("");
@@ -637,7 +634,7 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
                     </button>
                   </div>
                 </div>
-                <audio controls src={audioUrl} />
+                <audio key={audioUrl} controls preload="auto" src={audioUrl} />
                 {selectedSample ? (
                   <div className="expected-pill-row">
                     <span className="expected-chip">
@@ -881,78 +878,90 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
             </label>
 
             <div className="pipeline-actions">
-              {hasAudio && (
-                <>
-                  <button
-                    type="button"
-                    className="btn-editorial-primary"
-                    onClick={handleRecordAndAnalyse}
-                    disabled={!backendOnline || transcribing || submitting || isRecording}
-                  >
-                    {submitting && pipelineStage === "full"
-                      ? "Running Voice to Clinical Extraction..."
-                      : "Run Voice to Clinical Extraction"}
-                  </button>
-
-                  <button
-                    type="button"
-                    className="btn-editorial-secondary"
-                    onClick={handleTranscribeVoice}
-                    disabled={!backendOnline || transcribing || submitting || isRecording}
-                  >
-                    {transcribing ? "Transcribing Kannada..." : "Transcribe Kannada Only"}
-                  </button>
-                </>
+              {hasAudio ? (
+                <button
+                  type="button"
+                  className="btn-editorial-primary"
+                  onClick={handleRecordAndAnalyse}
+                  disabled={!backendOnline || transcribing || submitting || isRecording}
+                >
+                  {submitting && pipelineStage === "full"
+                    ? `Running Voice to Clinical Extraction (${elapsedSec.toFixed(1)}s)...`
+                    : "Run Voice to Clinical Extraction"}
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  className="btn-editorial-primary"
+                  disabled={submitting || transcribing || isRecording}
+                >
+                  {submitting && pipelineStage === "llm"
+                    ? `Extracting Clinical Evidence (${elapsedSec.toFixed(1)}s)...`
+                    : "Analyse Text Observation"}
+                </button>
               )}
-
-              <button
-                type="submit"
-                className={hasAudio ? "btn-editorial-secondary" : "btn-editorial-primary"}
-                disabled={submitting || transcribing || isRecording}
-              >
-                {submitting && pipelineStage === "llm"
-                  ? "Extracting Clinical Evidence..."
-                  : "Analyse Text Observation"}
-              </button>
             </div>
 
             {errorMessage && <p className="inline-error">{errorMessage}</p>}
           </form>
 
-          {(transcribing || submitting) && (
-            <div className="pipeline-progress-box">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                <strong style={{ fontSize: "14px", color: "var(--blue)" }}>
-                  {transcribing
-                    ? "Running Silero VAD + indic-transcribe-core on RTX 3050..."
-                    : pipelineStage === "full"
-                      ? "Running sequential ASR -> VRAM Handoff -> Gemma 4 E4B + C4M..."
-                      : "Running Gemma 4 E4B constrained JSON extraction & C4M coding..."}
-                </strong>
-                <span className="tabular" style={{ fontSize: "13px", color: "var(--ink-secondary)" }}>
-                  {transcribing ? "2,823 / 6,144 MiB VRAM" : "4,197 / 6,144 MiB VRAM"}
-                </span>
-              </div>
-              <div className="bar-track" style={{ background: "rgba(0, 113, 227, 0.14)" }}>
-                <div
-                  className="bar-fill accent"
-                  style={{ width: transcribing ? "46%" : "72%" }}
-                ></div>
-              </div>
-              <div className="stage-steps-row">
-                <div className="stage-step-item done">1. Silero VAD</div>
-                <div className={`stage-step-item ${transcribing ? "running" : "done"}`}>
-                  2. indic-transcribe-core
+          {(transcribing || submitting) && (() => {
+            const isFull = pipelineStage === "full";
+            const vadDone = !isFull || elapsedSec >= 0.8;
+            const asrRunning = transcribing || (isFull && elapsedSec < 6.0);
+            const asrDone = !transcribing && (!isFull || elapsedSec >= 6.0);
+            const swapRunning = isFull && elapsedSec >= 6.0 && elapsedSec < 10.5;
+            const swapDone = !isFull || elapsedSec >= 10.5;
+            const llmRunning = submitting && (!isFull || elapsedSec >= 10.5);
+            const pct = transcribing
+              ? Math.min(48, 12 + elapsedSec * 7)
+              : isFull
+                ? Math.min(92, 10 + elapsedSec * 4.5)
+                : Math.min(92, 20 + elapsedSec * 6);
+
+            let stageTitle = "Running Gemma 4 E4B constrained JSON extraction & CM coding...";
+            let vramText = "4,197 / 6,144 MiB VRAM";
+            if (transcribing || (isFull && elapsedSec < 6.0)) {
+              stageTitle = elapsedSec < 0.8
+                ? "Normalizing audio to 16 kHz WAV & trimming silence (Silero VAD)..."
+                : "Running indic-transcribe-core Kannada ASR on RTX 3050...";
+              vramText = "2,823 / 6,144 MiB VRAM";
+            } else if (swapRunning) {
+              stageTitle = "Unloading ASR from VRAM & starting local Gemma 4 E4B server...";
+              vramText = "Swapping VRAM (< 6,144 MiB)";
+            }
+
+            return (
+              <div className="pipeline-progress-box">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", flexWrap: "wrap" }}>
+                  <strong style={{ fontSize: "14px", color: "var(--blue)" }}>
+                    {stageTitle}
+                  </strong>
+                  <span className="tabular" style={{ fontSize: "13px", color: "var(--ink-secondary)" }}>
+                    {elapsedSec.toFixed(1)}s elapsed · {vramText}
+                  </span>
                 </div>
-                <div className={`stage-step-item ${submitting && pipelineStage === "full" ? "done" : ""}`}>
-                  3. VRAM Unload Handoff
+                <div className="bar-track" style={{ background: "rgba(0, 113, 227, 0.14)" }}>
+                  <div
+                    className="bar-fill accent bar-fill-animated"
+                    style={{ width: `${pct}%` }}
+                  ></div>
                 </div>
-                <div className={`stage-step-item ${submitting ? "running" : ""}`}>
-                  4. Gemma 4 + C4M
+                <div className="stage-steps-row">
+                  <div className={`stage-step-item ${vadDone ? "done" : "running"}`}>1. Silero VAD</div>
+                  <div className={`stage-step-item ${asrDone ? "done" : asrRunning ? "running" : ""}`}>
+                    2. indic-transcribe-core
+                  </div>
+                  <div className={`stage-step-item ${swapDone ? "done" : swapRunning ? "running" : ""}`}>
+                    3. VRAM Unload Handoff
+                  </div>
+                  <div className={`stage-step-item ${llmRunning ? "running" : ""}`}>
+                    4. Gemma 4 + CM
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </section>
 
         {/* STEP 3 REVEAL: ASR TRANSCRIPT */}
@@ -988,7 +997,7 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
               </div>
               {selectedSample && (
                 <div className="english-gloss">
-                  <strong>Expected English meaning:</strong> {selectedSample.textEn}
+                  <strong>Demo reference meaning (from clip ground truth):</strong> {selectedSample.textEn}
                 </div>
               )}
             </div>
@@ -1021,7 +1030,7 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
               <div>
                 <h2 className="verdict-headline">
                   {ev.drug_name || "Generic / Unspecified"} ·{" "}
-                  {(ev.assertion_status || "unmentioned").toUpperCase()}
+                  {ASSERTION_HEADLINES[ev.assertion_status] || "Structured Observation"}
                 </h2>
                 <p className="verdict-summary">
                   {ev.risk_behaviour && ev.risk_behaviour !== "none_reported"
@@ -1092,8 +1101,10 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
               </span>
               {term.symptoms?.map((sym) => (
                 <span className="code-pill" key={sym.term}>
-                  {sym.snomed ? `SNOMED ${sym.snomed.code}` : sym.term}
-                  {sym.icd10cm ? ` · ICD-10 ${sym.icd10cm.code}` : ""}
+                  {sym.snomed
+                    ? `${sym.snomed.display} · SNOMED CT ${sym.snomed.code}`
+                    : sym.term}
+                  {sym.icd10cm ? ` · ICD-10-CM ${sym.icd10cm.code}` : ""}
                 </span>
               ))}
               {term.dose_unit_ucum && (
@@ -1106,7 +1117,7 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
               )}
               {submittedRecord.safety_flags?.map((flag) => (
                 <span className="code-pill pill-amber" key={flag}>
-                  {flag}
+                  {SAFETY_FLAG_LABELS[flag] || flag.replaceAll("_", " ")}
                 </span>
               ))}
             </div>

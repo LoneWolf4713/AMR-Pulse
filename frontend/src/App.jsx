@@ -210,7 +210,7 @@ function App() {
           <div className="offline-banner-wrap">
             <div className="offline-banner" role="status">
               <div>
-                <strong>Local AI server offline.</strong> Running in browser fallback mode (local rule classifier &amp; device storage). Start FastAPI on <strong>127.0.0.1:8000</strong> for Kannada ASR, Gemma 4 extraction, C4M coding, and FHIR R4 export.
+                <strong>Local AI server offline.</strong> Running in browser fallback mode (local rule classifier &amp; device storage). Start FastAPI on <strong>127.0.0.1:8000</strong> for Kannada ASR, Gemma 4 extraction, CM coding, and FHIR R4 export.
               </div>
               <button
                 type="button"

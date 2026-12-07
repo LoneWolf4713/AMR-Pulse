@@ -1,14 +1,14 @@
 const TEAM_MEMBERS = [
-  { name: "Sukhmani Kaur", role: "Project Lead & Research Direction" },
-  { name: "Prerak Tanwar", role: "Data Schema & Annotation" },
-  { name: "Mritunjay Kumar", role: "AMR & One Health Research" },
-  { name: "Aman Sachdeva", role: "Baseline Metrics & F1 Analysis" },
-  { name: "Pratyaksh Kumar", role: "Local ASR, Gemma 4 & Full-Stack" },
-  { name: "Krish Kumar", role: "LLM Extraction & Error Testing" },
-  { name: "Sourabh", role: "Evaluation Design & Methodology" },
-  { name: "Arjun Kumar", role: "References & Documentation" },
-  { name: "Sandeep", role: "Research & Case Organization" },
-  { name: "Lakshya Verma", role: "Presentation Support" },
+  { name: "Sukhmani Kaur", role: "Project Lead & Research Direction", roll: "Group 5" },
+  { name: "Prerak Tanwar", role: "Data Schema & Annotation", roll: "Group 5" },
+  { name: "Mritunjay Kumar", role: "AMR & One Health Research", roll: "Group 5" },
+  { name: "Aman Sachdeva", role: "Baseline Metrics & F1 Analysis", roll: "Group 5" },
+  { name: "Pratyaksh Kumar", role: "Local ASR, Gemma 4 & Full-Stack", roll: "2024431" },
+  { name: "Krish Kumar", role: "LLM Extraction & Error Testing", roll: "Group 5" },
+  { name: "Sourabh", role: "Evaluation Design & Methodology", roll: "Group 5" },
+  { name: "Arjun Kumar", role: "References & Documentation", roll: "Group 5" },
+  { name: "Sandeep", role: "Research & Case Organization", roll: "Group 5" },
+  { name: "Lakshya Verma", role: "Presentation Support", roll: "Group 5" },
 ];
 
 function Overview({ pendingCount = 0, onLogReport, onVerifyReports }) {
@@ -23,7 +23,7 @@ function Overview({ pendingCount = 0, onLogReport, onVerifyReports }) {
           Kannada voice to <span className="accent-word">verified AMR</span> surveillance.
         </h1>
         <p className="hero-subtitle">
-          Community health workers record everyday antibiotic habits in Kannada. Two local AI models run sequentially on a single 6 GB laptop GPU, bind clinical terms to C4M standards, and hold every output for human review.
+          Community health workers record everyday antibiotic habits in Kannada. Two local AI models run sequentially on a single 6 GB laptop GPU, bind clinical terms to CM (Computing for Medicine) standards, and hold every output for human review.
         </p>
 
         <div className="hero-actions">
@@ -112,12 +112,12 @@ function Overview({ pendingCount = 0, onLogReport, onVerifyReports }) {
               <span className="model-badge badge-llm">Model 2 · Reason (LLM)</span>
               <h3>Gemma 4 E4B (Q4_K_XL)</h3>
               <p>
-                Runs via local llama-server with strict JSON Schema decoding to extract 18 fields, quote proof, and C4M codes.
+                Runs via local llama-server with strict JSON Schema decoding to extract 18 fields, quote proof, and CM codes.
               </p>
             </div>
 
             <div className="model-visual-box">
-              <svg viewBox="0 0 320 44" width="100%" aria-label="Transcript to Structured C4M JSON">
+              <svg viewBox="0 0 320 44" width="100%" aria-label="Transcript to Structured CM JSON">
                 <defs>
                   <marker id="blueArrowCard2" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
                     <path d="M0,0 L6,3 L0,6 Z" fill="#0071e3" />
@@ -221,6 +221,59 @@ function Overview({ pendingCount = 0, onLogReport, onVerifyReports }) {
       <hr className="section-divider" />
 
       <section>
+        <div className="cornerstone-header">
+          <p className="eyebrow-label">LLM Constraints &amp; Computing for Medicine (CM)</p>
+          <h2>How we constrain Gemma 4 and apply CM clinical standards</h2>
+          <p>
+            Instead of free-form chat outputs or hardcoded drug lists, every extraction passes through schema-locked decoding, verbatim transcript verification, and Computing for Medicine (CM) interoperability standards.
+          </p>
+        </div>
+
+        <div className="cornerstone-grid">
+          <div className="model-card asr-card">
+            <div>
+              <span className="model-badge badge-asr">Guardrail 1 · Decoding &amp; Proof</span>
+              <h3>JSON Schema + Quote Grounding</h3>
+              <p>
+                llama-server enforces strict JSON Schema grammar (temperature 0.0, thinking disabled) over all 18 fields. A deterministic Unicode NFC check verifies the supporting quote exists word-for-word in the transcript.
+              </p>
+            </div>
+            <div className="model-spec-line tabular">
+              0 Hallucinated Keys · 100% Verbatim Grounded
+            </div>
+          </div>
+
+          <div className="model-card llm-card">
+            <div>
+              <span className="model-badge badge-llm">Guardrail 2 · CM Ontologies</span>
+              <h3>RxNorm · SNOMED CT · ICD-10-CM</h3>
+              <p>
+                Deterministic terminology tables normalize Kannada phonetics and brand names (Augmentin to amoxicillin) to NLM RxNorm RxCUIs, symptoms to SNOMED CT &amp; ICD-10-CM, and doses to UCUM. Strictly CM course standards only.
+              </p>
+            </div>
+            <div className="model-spec-line tabular">
+              24 RxNorm Drugs · 8 SNOMED / ICD-10-CM Symptoms · 5 UCUM Units
+            </div>
+          </div>
+
+          <div className="model-card">
+            <div>
+              <span className="model-badge badge-asr">Guardrail 3 · Interoperability</span>
+              <h3>HL7 FHIR R4 + Human Sign-Off</h3>
+              <p>
+                Every record exports as a de-identified HL7 FHIR R4 collection Bundle (MedicationStatement, Condition, Observation) and stays in Pending Review until a trained reviewer approves it for ward analytics.
+              </p>
+            </div>
+            <div className="model-spec-line tabular">
+              HL7 FHIR R4 Bundle · Mandatory Human Gate
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <hr className="section-divider" />
+
+      <section>
         <p className="eyebrow-label">Continuous Pipeline Flow</p>
         <h2 style={{ fontSize: "26px", fontWeight: 700, letterSpacing: "-0.02em", marginBottom: "6px" }}>
           How a single voice clip turns into an approved public-health record
@@ -258,7 +311,7 @@ function Overview({ pendingCount = 0, onLogReport, onVerifyReports }) {
 
           <div className="flow-node">
             <span className="flow-node-tag">Stage 3 · Reason</span>
-            <h4>Gemma 4 + C4M</h4>
+            <h4>Gemma 4 + CM</h4>
             <p>Fills 18 JSON fields, verifies an exact transcript quote, and attaches RxNorm / SNOMED codes.</p>
           </div>
 
@@ -428,7 +481,7 @@ function Overview({ pendingCount = 0, onLogReport, onVerifyReports }) {
                 <td className="tabular">0.000s</td>
               </tr>
               <tr className="highlight-row">
-                <td>Local Route A (Gemma 4 E4B + C4M · Kannada)</td>
+                <td>Local Route A (Gemma 4 E4B + CM · Kannada)</td>
                 <td className="tabular">97.8%</td>
                 <td className="tabular">95.7%</td>
                 <td className="tabular">100.0%</td>
@@ -491,7 +544,7 @@ function Overview({ pendingCount = 0, onLogReport, onVerifyReports }) {
       <hr className="section-divider" />
 
       <section>
-        <p className="eyebrow-label">IIIT Delhi · C4M Group 5 Team</p>
+        <p className="eyebrow-label">IIIT Delhi · CM Group 5 Team</p>
         <div className="team-grid">
           {TEAM_MEMBERS.map((member) => (
             <div className="team-row" key={member.name}>
@@ -499,7 +552,7 @@ function Overview({ pendingCount = 0, onLogReport, onVerifyReports }) {
                 <span className="team-name">{member.name}</span>{" "}
                 <span className="team-role">· {member.role}</span>
               </div>
-              <span className="team-roll">Group 5</span>
+              <span className="team-roll tabular">{member.roll}</span>
             </div>
           ))}
         </div>

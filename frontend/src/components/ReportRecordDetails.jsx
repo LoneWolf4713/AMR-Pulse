@@ -3,10 +3,17 @@ import { fetchFhirBundle } from "../api";
 import { downloadJsonFile, splitQuoteParts } from "../utils/recordHelpers";
 
 const ASSERTION_LABELS = {
-  reported: "Reported",
-  denied: "Denied",
-  uncertain: "Uncertain",
-  unmentioned: "Unmentioned",
+  reported: "Antimicrobial Event Reported",
+  denied: "Explicitly Denied (Not Taken)",
+  uncertain: "Uncertain Mention",
+  unmentioned: "No Antimicrobial Mentioned",
+};
+
+const SAFETY_FLAG_LABELS = {
+  unverified_human_review_required: "Pending Human Sign-Off",
+  ungrounded_quote: "Quote Needs Manual Check",
+  negated_or_denied: "Negation Detected (Not Taken)",
+  uncertain_claim: "Uncertain Claim",
 };
 
 const REVIEW_LABELS = {
@@ -170,8 +177,10 @@ function ReportRecordDetails({ record, backendOnline = false }) {
         </span>
         {term.symptoms?.map((sym) => (
           <span className="code-pill" key={sym.term}>
-            {sym.snomed ? `SNOMED ${sym.snomed.code}` : sym.term}
-            {sym.icd10cm ? ` · ICD-10 ${sym.icd10cm.code}` : ""}
+            {sym.snomed
+              ? `${sym.snomed.display} · SNOMED CT ${sym.snomed.code}`
+              : sym.term}
+            {sym.icd10cm ? ` · ICD-10-CM ${sym.icd10cm.code}` : ""}
           </span>
         ))}
         {term.dose_unit_ucum && (
@@ -186,7 +195,7 @@ function ReportRecordDetails({ record, backendOnline = false }) {
         )}
         {record.safety_flags?.map((flag) => (
           <span className="code-pill pill-amber" key={flag}>
-            {flag}
+            {SAFETY_FLAG_LABELS[flag] || flag.replaceAll("_", " ")}
           </span>
         ))}
       </div>

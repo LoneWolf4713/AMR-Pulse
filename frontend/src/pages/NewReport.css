@@ -318,14 +318,14 @@
   width: 18px;
   height: 18px;
   margin-top: 2px;
-  accent-color: var(--green);
+  accent-color: var(--ink);
   cursor: pointer;
   flex-shrink: 0;
 }
 
 .consent-card.checked {
-  border-color: var(--green-solid);
-  background: var(--green-tint);
+  border-color: var(--ink);
+  background: var(--surface-subtle);
 }
 
 .consent-card.invalid {
@@ -349,6 +349,33 @@
   background: var(--blue-tint);
   display: grid;
   gap: 14px;
+}
+
+.bar-fill-animated {
+  position: relative;
+  overflow: hidden;
+}
+
+.bar-fill-animated::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  animation: progressShimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes progressShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
 }
 
 .stage-steps-row {
