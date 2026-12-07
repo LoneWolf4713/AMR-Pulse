@@ -221,52 +221,114 @@ function Overview({ pendingCount = 0, onLogReport, onVerifyReports }) {
       <hr className="section-divider" />
 
       <section>
-        <div className="cornerstone-header">
+        <div className="cm-header-single">
           <p className="eyebrow-label">LLM Constraints &amp; Computing for Medicine (CM)</p>
-          <h2>How we constrain Gemma 4 and apply CM clinical standards</h2>
+          <h2>Constrained Gemma 4 extraction with CM clinical standards</h2>
           <p>
-            Instead of free-form chat outputs or hardcoded drug lists, every extraction passes through schema-locked decoding, verbatim transcript verification, and Computing for Medicine (CM) interoperability standards.
+            Every extraction passes through schema-locked decoding, verbatim transcript verification, and Computing for Medicine (CM) interoperability standards.
           </p>
         </div>
 
-        <div className="cornerstone-grid">
-          <div className="model-card asr-card">
-            <div>
-              <span className="model-badge badge-asr">Guardrail 1 · Decoding &amp; Proof</span>
-              <h3>JSON Schema + Quote Grounding</h3>
-              <p>
-                llama-server enforces strict JSON Schema grammar (temperature 0.0, thinking disabled) over all 18 fields. A deterministic Unicode NFC check verifies the supporting quote exists word-for-word in the transcript.
-              </p>
-            </div>
-            <div className="model-spec-line tabular">
-              0 Hallucinated Keys · 100% Verbatim Grounded
+        <div className="cm-funnel-strip">
+          <div className="cm-funnel-stage">
+            <span className="cm-funnel-kicker">1. Constrained Decoding</span>
+            <span className="cm-funnel-title">JSON Schema strict: true · Temp 0.0</span>
+            <span className="cm-funnel-desc">Locks all 18 surveillance fields with thinking disabled and 0 hallucinated keys.</span>
+          </div>
+
+          <svg className="flow-arrow-svg" width="22" height="14" viewBox="0 0 24 14" aria-hidden="true">
+            <path d="M1 7h20m0 0l-5-5m5 5l-5 5" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+
+          <div className="cm-funnel-stage stage-green">
+            <span className="cm-funnel-kicker">2. Evidence Proof</span>
+            <span className="cm-funnel-title">Unicode NFC Quote Grounding</span>
+            <span className="cm-funnel-desc">Verifies supporting_quote exists word-for-word in the Kannada transcript (100% match).</span>
+          </div>
+
+          <svg className="flow-arrow-svg" width="22" height="14" viewBox="0 0 24 14" aria-hidden="true">
+            <path d="M1 7h20m0 0l-5-5m5 5l-5 5" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+
+          <div className="cm-funnel-stage stage-amber">
+            <span className="cm-funnel-kicker">3. Clinical Coding &amp; Gate</span>
+            <span className="cm-funnel-title">CM Ontologies + Human Sign-Off</span>
+            <span className="cm-funnel-desc">Maps terms deterministically, exports HL7 FHIR R4, and waits in Pending Review.</span>
+          </div>
+        </div>
+
+        <div className="cm-split-grid">
+          <div className="editorial-panel">
+            <h3>CM Clinical Ontology Bindings</h3>
+            <p className="panel-caption">
+              Deterministic local tables normalize Kannada phonetics and brand names strictly to CM course standards (zero WHO ATC or WHO AWaRe codes).
+            </p>
+
+            <div className="cm-ontology-list">
+              <div className="cm-ontology-item">
+                <div className="cm-ontology-top">
+                  <span className="cm-ontology-name">RxNorm (NLM Normalized Drugs)</span>
+                  <span className="cm-ontology-count tabular" style={{ color: "var(--green)" }}>24 Drugs</span>
+                </div>
+                <div className="bar-track" style={{ height: "7px" }}>
+                  <div className="bar-fill green" style={{ width: "100%" }}></div>
+                </div>
+                <span className="cm-ontology-example">Example: Augmentin / ಅಮೋಕ್ಸಿಸಿಲಿನ್ resolves to amoxicillin (RxCUI 723)</span>
+              </div>
+
+              <div className="cm-ontology-item">
+                <div className="cm-ontology-top">
+                  <span className="cm-ontology-name">SNOMED CT &amp; ICD-10-CM (Symptoms)</span>
+                  <span className="cm-ontology-count tabular" style={{ color: "var(--blue)" }}>8 Concepts</span>
+                </div>
+                <div className="bar-track" style={{ height: "7px" }}>
+                  <div className="bar-fill accent" style={{ width: "68%" }}></div>
+                </div>
+                <span className="cm-ontology-example">Example: Fever resolves to SNOMED CT 386661006 + ICD-10-CM R50.9</span>
+              </div>
+
+              <div className="cm-ontology-item">
+                <div className="cm-ontology-top">
+                  <span className="cm-ontology-name">UCUM (Dose &amp; Duration Units)</span>
+                  <span className="cm-ontology-count tabular" style={{ color: "var(--ink)" }}>5 Units</span>
+                </div>
+                <div className="bar-track" style={{ height: "7px" }}>
+                  <div className="bar-fill" style={{ width: "44%" }}></div>
+                </div>
+                <span className="cm-ontology-example">Standardized units across mg, mL, tablets, and course days (d)</span>
+              </div>
             </div>
           </div>
 
-          <div className="model-card llm-card">
+          <div className="editorial-panel" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
             <div>
-              <span className="model-badge badge-llm">Guardrail 2 · CM Ontologies</span>
-              <h3>RxNorm · SNOMED CT · ICD-10-CM</h3>
-              <p>
-                Deterministic terminology tables normalize Kannada phonetics and brand names (Augmentin to amoxicillin) to NLM RxNorm RxCUIs, symptoms to SNOMED CT &amp; ICD-10-CM, and doses to UCUM. Strictly CM course standards only.
+              <h3>HL7 FHIR R4 Bundle Export</h3>
+              <p className="panel-caption">
+                Each approved signal exports as a de-identified collection Bundle ready for public-health interoperability.
               </p>
             </div>
-            <div className="model-spec-line tabular">
-              24 RxNorm Drugs · 8 SNOMED / ICD-10-CM Symptoms · 5 UCUM Units
-            </div>
-          </div>
 
-          <div className="model-card">
-            <div>
-              <span className="model-badge badge-asr">Guardrail 3 · Interoperability</span>
-              <h3>HL7 FHIR R4 + Human Sign-Off</h3>
-              <p>
-                Every record exports as a de-identified HL7 FHIR R4 collection Bundle (MedicationStatement, Condition, Observation) and stays in Pending Review until a trained reviewer approves it for ward analytics.
-              </p>
-            </div>
-            <div className="model-spec-line tabular">
-              HL7 FHIR R4 Bundle · Mandatory Human Gate
-            </div>
+            <svg viewBox="0 0 360 170" width="100%" aria-label="HL7 FHIR R4 Bundle Resource Tree">
+              <rect x="4" y="58" width="114" height="54" rx="10" fill="#1d1d1f" />
+              <text x="61" y="81" fontSize="11.5" fontWeight="600" fill="#ffffff" textAnchor="middle">HL7 FHIR R4</text>
+              <text x="61" y="98" fontSize="10" fill="#a1a1a6" textAnchor="middle">collection Bundle</text>
+
+              <path d="M118 85 L154 30" stroke="#28cd41" strokeWidth="1.6" />
+              <path d="M118 85 L154 85" stroke="#0071e3" strokeWidth="1.6" />
+              <path d="M118 85 L154 140" stroke="#ff9f0a" strokeWidth="1.6" />
+
+              <rect x="156" y="8" width="198" height="42" rx="9" fill="rgba(40, 205, 65, 0.1)" stroke="rgba(40, 205, 65, 0.4)" />
+              <text x="170" y="26" fontSize="11.5" fontWeight="700" fill="#1d8f3a">MedicationStatement</text>
+              <text x="170" y="41" fontSize="10" fill="#515154">RxNorm RxCUI + active / not-taken</text>
+
+              <rect x="156" y="64" width="198" height="42" rx="9" fill="#f0f6ff" stroke="rgba(0, 113, 227, 0.35)" />
+              <text x="170" y="82" fontSize="11.5" fontWeight="700" fill="#0071e3">Condition</text>
+              <text x="170" y="97" fontSize="10" fill="#515154">SNOMED CT + ICD-10-CM symptoms</text>
+
+              <rect x="156" y="120" width="198" height="42" rx="9" fill="rgba(255, 159, 10, 0.12)" stroke="rgba(255, 159, 10, 0.45)" />
+              <text x="170" y="138" fontSize="11.5" fontWeight="700" fill="#a85a00">Observation</text>
+              <text x="170" y="153" fontSize="10" fill="#515154">Verbatim quote + One Health domain</text>
+            </svg>
           </div>
         </div>
       </section>
