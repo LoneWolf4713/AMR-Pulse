@@ -365,10 +365,7 @@ function Overview({ pendingCount = 0, onLogReport, onVerifyReports }) {
             </div>
           </div>
 
-          <div
-            className="paired-negation-box"
-            style={{ background: "var(--blue-tint)", borderColor: "var(--blue-border)" }}
-          >
+          <div className="paired-negation-box">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
               <strong style={{ fontSize: "14px", color: "var(--blue)" }}>
                 Speech-to-Extraction Fidelity (n = 10 Audio Clips)

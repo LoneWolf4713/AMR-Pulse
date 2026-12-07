@@ -774,82 +774,90 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
               </div>
             </div>
 
-            <div className="compact-meta-pair">
-              <div className={`field-row ${weekValid ? "is-valid" : touched.visitWeek ? "is-invalid" : ""}`}>
-                <div className="field-label-bar">
-                  <label htmlFor="inputVisitWeek">Visit Week (ISO)</label>
-                  <span className="field-state-badge">{weekValid ? "Valid" : "Required"}</span>
+            <details
+              className="editorial-disclosure"
+              open={backendOnline === false || Boolean(formData.reportText)}
+            >
+              <summary>Optional visit details &amp; manual transcript</summary>
+              <div className="disclosure-body" style={{ display: "grid", gap: "18px" }}>
+                <div className="compact-meta-pair">
+                  <div className={`field-row ${weekValid ? "is-valid" : touched.visitWeek ? "is-invalid" : ""}`}>
+                    <div className="field-label-bar">
+                      <label htmlFor="inputVisitWeek">Visit Week (ISO)</label>
+                      <span className="field-state-badge">{weekValid ? "Valid" : "Required"}</span>
+                    </div>
+                    <input
+                      id="inputVisitWeek"
+                      name="visitWeek"
+                      className="alive-input"
+                      type="text"
+                      value={formData.visitWeek}
+                      onChange={handleChange}
+                      onBlur={() => handleBlur("visitWeek")}
+                      placeholder="2026-W49"
+                    />
+                    <div className="field-help">ISO surveillance week, e.g. 2026-W49.</div>
+                  </div>
+
+                  <div className="field-row is-valid">
+                    <div className="field-label-bar">
+                      <label htmlFor="selectLanguage">Report Language</label>
+                      <span className="field-state-badge">Set</span>
+                    </div>
+                    <select
+                      id="selectLanguage"
+                      name="language"
+                      className="alive-select"
+                      value={formData.language}
+                      onChange={handleChange}
+                    >
+                      {LANGUAGE_OPTIONS.map((lang) => (
+                        <option key={lang} value={lang}>
+                          {lang}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="field-help">Primary language hint for local ASR and extraction.</div>
+                  </div>
                 </div>
-                <input
-                  id="inputVisitWeek"
-                  name="visitWeek"
-                  className="alive-input"
-                  type="text"
-                  value={formData.visitWeek}
-                  onChange={handleChange}
-                  onBlur={() => handleBlur("visitWeek")}
-                  placeholder="2026-W49"
-                />
-                <div className="field-help">ISO surveillance week, e.g. 2026-W49.</div>
-              </div>
 
-              <div className="field-row is-valid">
-                <div className="field-label-bar">
-                  <label htmlFor="selectLanguage">Report Language</label>
-                  <span className="field-state-badge">Set</span>
+                <div className="field-row">
+                  <div className="field-label-bar">
+                    <label htmlFor="inputSetting">Subject or Setting</label>
+                    <span className="field-state-badge">Optional</span>
+                  </div>
+                  <input
+                    id="inputSetting"
+                    name="subjectOrSetting"
+                    className="alive-input"
+                    type="text"
+                    value={formData.subjectOrSetting}
+                    onChange={handleChange}
+                    placeholder={DOMAIN_DEFAULT_SETTINGS[formData.domain]}
+                  />
+                  <div className="field-help">
+                    Defaults to {DOMAIN_DEFAULT_SETTINGS[formData.domain]} for {formData.domain} domain.
+                  </div>
                 </div>
-                <select
-                  id="selectLanguage"
-                  name="language"
-                  className="alive-select"
-                  value={formData.language}
-                  onChange={handleChange}
-                >
-                  {LANGUAGE_OPTIONS.map((lang) => (
-                    <option key={lang} value={lang}>
-                      {lang}
-                    </option>
-                  ))}
-                </select>
-                <div className="field-help">Primary language hint for local ASR and extraction.</div>
-              </div>
-            </div>
 
-            <div className="field-row">
-              <div className="field-label-bar">
-                <label htmlFor="inputSetting">Subject or Setting</label>
-                <span className="field-state-badge">Optional</span>
+                <div className="field-row">
+                  <div className="field-label-bar">
+                    <label htmlFor="inputReportText">
+                      Transcript / Direct Text Observation (optional if running audio intake)
+                    </label>
+                  </div>
+                  <textarea
+                    id="inputReportText"
+                    name="reportText"
+                    className="alive-textarea"
+                    rows="3"
+                    value={formData.reportText}
+                    onChange={handleChange}
+                    placeholder="Transcribed Kannada speech will appear here, or type an observation directly..."
+                  />
+                </div>
               </div>
-              <input
-                id="inputSetting"
-                name="subjectOrSetting"
-                className="alive-input"
-                type="text"
-                value={formData.subjectOrSetting}
-                onChange={handleChange}
-                placeholder={DOMAIN_DEFAULT_SETTINGS[formData.domain]}
-              />
-              <div className="field-help">
-                Defaults to {DOMAIN_DEFAULT_SETTINGS[formData.domain]} for {formData.domain} domain.
-              </div>
-            </div>
-
-            <div className="field-row">
-              <div className="field-label-bar">
-                <label htmlFor="inputReportText">
-                  Transcript / Direct Text Observation (optional if running audio intake)
-                </label>
-              </div>
-              <textarea
-                id="inputReportText"
-                name="reportText"
-                className="alive-textarea"
-                rows="3"
-                value={formData.reportText}
-                onChange={handleChange}
-                placeholder="Transcribed Kannada speech will appear here, or type an observation directly..."
-              />
-            </div>
+            </details>
 
             <label
               className={`consent-card ${

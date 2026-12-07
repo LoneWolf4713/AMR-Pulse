@@ -22,13 +22,16 @@
   --ink-muted: #86868b;
   --line: rgba(0, 0, 0, 0.09);
   --line-strong: rgba(0, 0, 0, 0.16);
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --p-font: var(--font-sans);
+  --p-font-display: var(--font-display);
 }
 
 *,
 *::before,
-*::after {
+*::after,
+svg text {
   box-sizing: border-box;
   font-family: var(--font-sans) !important;
 }
@@ -153,24 +156,23 @@ h4,
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 12px;
+  padding: 4px 0;
   border-radius: 999px;
-  border: 1px solid var(--line);
-  background: #ffffff;
+  border: 0;
+  background: transparent;
   font-size: 12px;
   font-weight: 500;
   color: var(--ink-secondary);
 }
 
 .status-pill.status-online {
-  border-color: var(--green-border);
-  background: var(--green-tint);
-  color: var(--green);
+  color: var(--ink-secondary);
 }
 
 .status-pill.status-offline {
-  border-color: var(--amber-border);
-  background: var(--amber-tint);
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 159, 10, 0.3);
+  background: rgba(255, 159, 10, 0.08);
   color: var(--amber);
 }
 
@@ -636,11 +638,9 @@ h4,
 
 .paired-negation-box {
   display: grid;
-  gap: 10px;
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid var(--line);
+  gap: 12px;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
 }
 
 /* RAW BENCHMARK LEDGER TABLE */
@@ -1071,7 +1071,7 @@ details.editorial-disclosure[open] summary::after {
 
 .verify-split {
   display: grid;
-  grid-template-columns: 320px 1fr;
+  grid-template-columns: 310px 1fr;
   border-top: 1px solid var(--line);
   min-height: 480px;
 }
