@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "entries": {
+    "84a2ee225ed1c5581cb5e9e10766fe28604f57c7203ad6ceef9c68b82c546247": {
+      "sample_id": "AMR-CM-01",
+      "filename": "AMR-CM-01.wav",
+      "sha256": "84a2ee225ed1c5581cb5e9e10766fe28604f57c7203ad6ceef9c68b82c546247",
+      "asr_meta": {
+        "transcript": "ಹಿಂದಿನ ಸಲ ಉಳಿದ ಅಮೋಕ್ಸಿಸಿಲಿನ್ ಮಾತ್ರೆಗಳು ಇನ್ನೂ ಮನೆಯಲ್ಲಿವೆ ಈ ಸಲ ಕೆಮ್ಮು ಬಂದಾಗ ಡಾಕ್ಟರ್ ಕೇಳದೆ ಅದನ್ನೇ ತೆಗೆದುಕೊಂಡೆ",
+        "detected_language": "kn",
+        "duration_s": 7.802,
+        "speech_s": 7.802,
+        "model": "indic-transcribe-core",
+        "latency_s": 4.472
+      },
+      "llm_output": {
+        "reasoning": "The patient self-administered leftover antibiotics for a cough.",
+        "domain": "Human",
+        "drug_name": "amoxicillin",
+        "drug_class": "Antibacterial",
+        "access_source": "Self-medication",
+        "risk_behaviour": "Inappropriate use",
+        "stated_belief": "reported",
+        "exposure_or_disposal_route": "Self-medication",
+        "event_timing": "past",
+        "assertion_status": "reported",
+        "symptoms": [
+          "cough"
+        ],
+        "dose_unit": null,
+        "duration_days": null,
+        "supporting_quote": "ಹಿಂದಿನ ಸಲ ಉಳಿದ ಅಮೋಕ್ಸಿಸಿಲಿನ್ ಮಾತ್ರೆಗಳು ಇನ್ನೂ ಮನೆಯಲ್ಲಿವೆ ಈ ಸಲ ಕೆಮ್ಮು ಬಂದಾಗ ಡಾಕ್ಟರ್ ಕೇಳದೆ ಅದನ್ನೇ ತೆಗೆದುಕೊಂಡೆ",
+        "uncertainty_flag": false,
+        "categories": [
+          "Antimicrobial Use",
+          "Self-Medication"
+        ]
+      }
+    },
+    "8add219c4ec43a05908fa8c95f588ec893cd8fde8e11894dbe775ad1d8f7c377": {
+      "sample_id": "AMR-CM-02",
+      "filename": "AMR-CM-02.wav",
+      "sha256": "8add219c4ec43a05908fa8c95f588ec893cd8fde8e11894dbe775ad1d8f7c377",
+      "asr_meta": {
+        "transcript": "ಜ್ವರ ಮತ್ತು ಗಂಟಲು ನೋವು ಇದ್ದಿದ್ದಕ್ಕೆ ಮೆಡಿಕಲ್ ಶಾಪ್ ಇಂದ ನೇರವಾಗಿ ಆಝಿಥ್ರೋಮೈಸಿನ್ ತಗೊಂಡು ಬಂದೆ ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಇರಲಿಲ್ಲ",
+        "detected_language": "kn",
+        "duration_s": 8.29,
+        "speech_s": 8.29,
+        "model": "indic-transcribe-core",
+        "latency_s": 2.143
+      },
+      "llm_output": {
+        "reasoning": "The report explicitly mentions taking azithromycin for fever and sore throat.",
+        "domain": "Human",
+        "drug_name": "azithromycin",
+        "drug_class": "Antibacterial",
+        "access_source": "Medical Shop",
+        "risk_behaviour": "Self-medication",
+        "stated_belief": "reported",
+        "exposure_or_disposal_route": "ingestion",
+        "event_timing": null,
+        "assertion_status": "reported",
+        "symptoms": [
+          "fever",
+          "sore throat"
+        ],
+        "dose_unit": null,
+        "duration_days": null,
+        "supporting_quote": "ಜ್ವರ ಮತ್ತು ಗಂಟಲು ನೋವು ಇದ್ದಿದ್ದಕ್ಕೆ ಮೆಡಿಕಲ್ ಶಾಪ್ ಇಂದ ನೇರವಾಗಿ ಆಝಿಥ್ರೋಮೈಸಿನ್ ತಗೊಂಡು ಬಂದೆ ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಇರಲಿಲ್ಲ",
+        "uncertainty_flag": false,
+        "categories": [
+          "Antimicrobial Use",
+          "Self-Medication"
+        ]
+      }
+    },
+    "fb49678335d1700d12e2f55b7901bbcf1d328b69cf849cb925b8dcb8aa5608d3": {
+      "sample_id": "AMR-CM-05",
+      "filename": "AMR-CM-05.wav",
+      "sha256": "fb49678335d1700d12e2f55b7901bbcf1d328b69cf849cb925b8dcb8aa5608d3",
+      "asr_meta": {
+        "transcript": "ನಮ್ಮ ಹಸುವಿಗೆ ಜ್ವರ ಬಂದಾಗ ವೆಟರ್ನರಿ ಡಾಕ್ಟರ್ ಕೇಳದೆ ಹಳೆ ಡಾಕ್ಸಿಸೈಕ್ಲಿನ್ ಇಂಜೆಕ್ಷನ್ ಕೊಟ್ಟೆವು",
+        "detected_language": "kn",
+        "duration_s": 7.279,
+        "speech_s": 7.279,
+        "model": "indic-transcribe-core",
+        "latency_s": 1.846
+      },
+      "llm_output": {
+        "reasoning": "The report mentions administering doxycycline injection to a cow.",
+        "domain": "Animal",
+        "drug_name": "doxycycline",
+        "drug_class": "Antibacterial",
+        "access_source": "Veterinary",
+        "risk_behaviour": "Misuse",
+        "stated_belief": "reported",
+        "exposure_or_disposal_route": "Injection",
+        "event_timing": "past",
+        "assertion_status": "reported",
+        "symptoms": [
+          "fever"
+        ],
+        "dose_unit": null,
+        "duration_days": null,
+        "supporting_quote": "ನಮ್ಮ ಹಸುವಿಗೆ ಜ್ವರ ಬಂದಾಗ ವೆಟರ್ನರಿ ಡಾಕ್ಟರ್ ಕೇಳದೆ ಹಳೆ ಡಾಕ್ಸಿಸೈಕ್ಲಿನ್ ಇಂಜೆಕ್ಷನ್ ಕೊಟ್ಟೆವು",
+        "uncertainty_flag": false,
+        "categories": [
+          "Antimicrobial Use",
+          "Animal Health"
+        ]
+      }
+    },
+    "72a423170f8e92c263b259873ab4184ccb1777f512a3289e3aa36f19c73df089": {
+      "sample_id": "AMR-CM-07",
+      "filename": "AMR-CM-07.wav",
+      "sha256": "72a423170f8e92c263b259873ab4184ccb1777f512a3289e3aa36f19c73df089",
+      "asr_meta": {
+        "transcript": "ಮನೆಯಲ್ಲಿ ಹಳೆ ಅಮಾಕ್ಸಿಸಿಲಿನ್ ಇತ್ತು ಆದರೆ ನಾನು ಅದನ್ನು ತಗೊಂಡಿಲ್ಲ ಡಾಕ್ಟರ್ ವೈರಲ್ ಜ್ವರಕ್ಕೆ ಆಂತಿಬಯೋಟಿಕ್ ಬೇಡ ಅಂತ ಹೇಳಿದರು",
+        "detected_language": "kn",
+        "duration_s": 9.3,
+        "speech_s": 9.3,
+        "model": "indic-transcribe-core",
+        "latency_s": 1.867
+      },
+      "llm_output": {
+        "reasoning": "The speaker explicitly stated they did not take the old amoxicillin.",
+        "domain": "Human",
+        "drug_name": "amoxicillin",
+        "drug_class": "Antibacterial",
+        "access_source": "Household stock",
+        "risk_behaviour": "Non-use/Non-prescription",
+        "stated_belief": "No antibiotic needed for viral fever",
+        "exposure_or_disposal_route": "None",
+        "event_timing": null,
+        "assertion_status": "denied",
+        "symptoms": [
+          "fever"
+        ],
+        "dose_unit": null,
+        "duration_days": null,
+        "supporting_quote": "ಮನೆಯಲ್ಲಿ ಹಳೆ ಅಮಾಕ್ಸಿಸಿಲಿನ್ ಇತ್ತು ಆದರೆ ನಾನು ಅದನ್ನು ತಗೊಂಡಿಲ್ಲ ಡಾಕ್ಟರ್ ವೈರಲ್ ಜ್ವರಕ್ಕೆ ಆಂತಿಬಯೋಟಿಕ್ ಬೇಡ ಅಂತ ಹೇಳಿದರು",
+        "uncertainty_flag": false,
+        "categories": [
+          "Antibiotic Misuse/Non-use",
+          "Antibiotic Awareness"
+        ]
+      }
+    }
+  }
+}

@@ -78,22 +78,39 @@ select_python() {
     echo "$AMR_PYTHON"
     return
   fi
-  if [[ -x "/home/prtyksh/tools/.venv/bin/python" ]]; then
+  if [[ -x "/home/prtyksh/tools/.venv/bin/python" ]] && "/home/prtyksh/tools/.venv/bin/python" -c "import uvicorn" >/dev/null 2>&1; then
     echo "/home/prtyksh/tools/.venv/bin/python"
     return
   fi
-  if [[ -x "$BACKEND_DIR/.venv/bin/python" ]]; then
+  if [[ -x "$BACKEND_DIR/.venv/bin/python" ]] && "$BACKEND_DIR/.venv/bin/python" -c "import uvicorn" >/dev/null 2>&1; then
     echo "$BACKEND_DIR/.venv/bin/python"
     return
   fi
-  command -v python3 || true
+  return 0
+}
+
+bootstrap_demo_venv() {
+  local venv_dir="$BACKEND_DIR/.venv"
+  echo "Setting up lightweight Python demo environment in $venv_dir ..." >&2
+  if command -v uv >/dev/null 2>&1; then
+    uv venv "$venv_dir" >&2
+    uv pip install --python "$venv_dir/bin/python" -r "$BACKEND_DIR/requirements-demo.txt" >&2
+  else
+    python3 -m venv "$venv_dir"
+    "$venv_dir/bin/pip" install --upgrade pip >/dev/null
+    "$venv_dir/bin/pip" install -r "$BACKEND_DIR/requirements-demo.txt"
+  fi
+  echo "$venv_dir/bin/python"
 }
 
 PYTHON_BIN=""
 if [[ "$RUN_BACKEND" -eq 1 ]]; then
   PYTHON_BIN="$(select_python)"
+  if [[ -z "$PYTHON_BIN" ]]; then
+    PYTHON_BIN="$(bootstrap_demo_venv)"
+  fi
   if [[ -z "$PYTHON_BIN" || ! -x "$PYTHON_BIN" ]]; then
-    echo "Error: No usable Python interpreter found. Set AMR_PYTHON or create backend/.venv." >&2
+    echo "Error: No usable Python interpreter found. Install Python 3.10+ or set AMR_PYTHON." >&2
     exit 1
   fi
   if ! "$PYTHON_BIN" -c "import uvicorn" >/dev/null 2>&1; then
@@ -106,6 +123,10 @@ if [[ "$RUN_FRONTEND" -eq 1 ]]; then
   if ! command -v npm >/dev/null 2>&1; then
     echo "Error: npm not found in PATH." >&2
     exit 1
+  fi
+  if [[ ! -d "$FRONTEND_DIR/node_modules" ]]; then
+    echo "Installing frontend dependencies in $FRONTEND_DIR ..." >&2
+    (cd "$FRONTEND_DIR" && npm install)
   fi
 fi
 

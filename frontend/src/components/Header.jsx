@@ -3,7 +3,9 @@ function Header({ activePage, onNavigate, backendOnline, healthInfo }) {
   let statusClass = "status-checking";
 
   if (backendOnline === true) {
-    statusText = "RTX 3050 Local · $0 Cloud APIs";
+    statusText = healthInfo?.cuda_available
+      ? "RTX 3050 Local · $0 Cloud APIs"
+      : "Local API · Cached Demo & CM/FHIR";
     statusClass = "status-online";
   } else if (backendOnline === false) {
     statusText = "Offline Fallback";

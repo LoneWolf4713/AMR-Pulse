@@ -355,3 +355,95 @@ def test_gpu_manager_vram_handoff_and_preprocess_audio(tmp_path: Path) -> None:
 
     manager.intake_audio(wav_out, language="kn", domain_hint="Human")
     assert events == ["llm.stop", "asr.transcribe", "asr.unload", "llm.extract"]
+
+
+def test_demo_cache_replay_persists_real_sqlite_and_skips_gpu(
+    api_client: tuple[TestClient, FakeGPUPipelineManager],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import hashlib
+    import json
+    from app import demo_cache
+
+    client, fake_gpu = api_client
+    sample_wav = _make_wav_bytes(duration_s=0.6)
+    digest = hashlib.sha256(sample_wav).hexdigest()
+    transcript = "ಹಿಂದಿನ ಸಲ ಉಳಿದ ಅಮೋಕ್ಸಿಸಿಲಿನ್ ಮಾತ್ರೆಗಳು ಇನ್ನೂ ಮನೆಯಲ್ಲಿವೆ"
+    cache_file = tmp_path / "demo_cache.json"
+    cache_file.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "entries": {
+                    digest: {
+                        "sample_id": "AMR-CM-01",
+                        "filename": "AMR-CM-01.wav",
+                        "sha256": digest,
+                        "asr_meta": {
+                            "transcript": transcript,
+                            "detected_language": "kn",
+                            "duration_s": 7.802,
+                            "speech_s": 7.802,
+                            "model": "indic-transcribe-core",
+                            "latency_s": 2.1,
+                        },
+                        "llm_output": {
+                            "reasoning": "Leftover amoxicillin tablets reused without advice.",
+                            "domain": "Human",
+                            "drug_name": "amoxicillin",
+                            "drug_class": "Antibacterial",
+                            "access_source": "leftover_household_stock",
+                            "risk_behaviour": "leftover_reuse",
+                            "stated_belief": None,
+                            "exposure_or_disposal_route": None,
+                            "event_timing": "current",
+                            "assertion_status": "reported",
+                            "symptoms": ["cough"],
+                            "dose_unit": None,
+                            "duration_days": None,
+                            "supporting_quote": transcript,
+                            "uncertainty_flag": False,
+                            "categories": ["Leftover medicine reused"],
+                        },
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(demo_cache, "DEFAULT_DEMO_CACHE_PATH", cache_file)
+    monkeypatch.setenv("AMR_DEMO_CACHE", "1")
+    monkeypatch.setenv("AMR_DEMO_CACHE_DELAY_S", "0")
+    demo_cache._load_demo_cache_entries.cache_clear()
+
+    def _fail_if_called(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("GPU intake_audio should not run on cached demo hit")
+
+    fake_gpu.intake_audio = _fail_if_called  # type: ignore[method-assign]
+
+    resp = client.post(
+        "/api/intake-audio",
+        files={"audio": ("AMR-CM-01.wav", sample_wav, "audio/wav")},
+        data={
+            "worker_id": "ASHA-04",
+            "household_code": "HH-104",
+            "ward": "WARD-07",
+            "visit_week": "2026-W50",
+            "domain": "Human",
+            "subject_or_setting": "Adult patient",
+            "language": "Kannada-English (Code-mixed)",
+            "consent": "true",
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["reported_evidence"]["drug_name"] == "amoxicillin"
+    assert body["terminology"]["rxnorm"]["code"] == "723"
+    assert body["audit_trail"]["review_status"] == "pending_review"
+    assert "ungrounded_quote" not in body["safety_flags"]
+
+    fetched = client.get(f"/api/reports/{body['visit_context']['signal_id']}")
+    assert fetched.status_code == 200
+    demo_cache._load_demo_cache_entries.cache_clear()

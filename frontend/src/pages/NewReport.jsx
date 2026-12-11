@@ -908,20 +908,20 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
           {(transcribing || submitting) && (() => {
             const isFull = pipelineStage === "full";
             const vadDone = !isFull || elapsedSec >= 0.8;
-            const asrRunning = transcribing || (isFull && elapsedSec < 6.0);
-            const asrDone = !transcribing && (!isFull || elapsedSec >= 6.0);
-            const swapRunning = isFull && elapsedSec >= 6.0 && elapsedSec < 10.5;
-            const swapDone = !isFull || elapsedSec >= 10.5;
-            const llmRunning = submitting && (!isFull || elapsedSec >= 10.5);
+            const asrRunning = transcribing || (isFull && elapsedSec >= 0.8 && elapsedSec < 3.8);
+            const asrDone = !transcribing && (!isFull || elapsedSec >= 3.8);
+            const swapRunning = isFull && elapsedSec >= 3.8 && elapsedSec < 5.6;
+            const swapDone = !isFull || elapsedSec >= 5.6;
+            const llmRunning = submitting && (!isFull || elapsedSec >= 5.6);
             const pct = transcribing
-              ? Math.min(48, 12 + elapsedSec * 7)
+              ? Math.min(48, 12 + elapsedSec * 14)
               : isFull
-                ? Math.min(92, 10 + elapsedSec * 4.5)
-                : Math.min(92, 20 + elapsedSec * 6);
+                ? Math.min(95, 8 + elapsedSec * 8.8)
+                : Math.min(94, 15 + elapsedSec * 9.5);
 
             let stageTitle = "Running Gemma 4 E4B constrained JSON extraction & CM coding...";
             let vramText = "4,197 / 6,144 MiB VRAM";
-            if (transcribing || (isFull && elapsedSec < 6.0)) {
+            if (transcribing || (isFull && elapsedSec < 3.8)) {
               stageTitle = elapsedSec < 0.8
                 ? "Normalizing audio to 16 kHz WAV & trimming silence (Silero VAD)..."
                 : "Running indic-transcribe-core Kannada ASR on RTX 3050...";

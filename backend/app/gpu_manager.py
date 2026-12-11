@@ -7,8 +7,6 @@ import threading
 from pathlib import Path
 from typing import Any
 
-import torch
-
 from app.asr import ASREngine
 from app.llm import LlamaServerClient
 from app.schemas import LLMExtractionOutput
@@ -92,8 +90,14 @@ class GPUPipelineManager:
 
     def status(self) -> dict[str, Any]:
         """Return runtime status for /api/health."""
-        cuda_available = torch.cuda.is_available()
-        gpu_name = torch.cuda.get_device_name(0) if cuda_available else None
+        try:
+            import torch
+
+            cuda_available = torch.cuda.is_available()
+            gpu_name = torch.cuda.get_device_name(0) if cuda_available else None
+        except ImportError:
+            cuda_available = False
+            gpu_name = None
         return {
             "asr_backend": self.asr.backend,
             "asr_model_dir": str(self.asr.model_dir),

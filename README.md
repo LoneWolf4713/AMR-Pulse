@@ -8,6 +8,19 @@ AMR Pulse is a public-health surveillance and awareness-support prototype. It do
 
 ---
 
+## One-Command Quickstart (No GPU Required for Verified Demo)
+
+Teammates and evaluators can run the entire FastAPI + SQLite + CM Ontology + HL7 FHIR R4 + React UI stack end-to-end with one command using the SHA-256 pre-cached `indic-parler-tts` + `Gemma 4 E4B` demo clips (`AMR-CM-01`, `02`, `05`, `07`):
+
+```bash
+git clone -b feat/llm-kannada-stt https://github.com/LoneWolf4713/AMR-Pulse.git
+cd AMR-Pulse && ./scripts/dev.sh
+```
+
+Then open **`http://127.0.0.1:5173/`**. On first run without an existing environment, `scripts/dev.sh` automatically sets up `backend/.venv` (with lightweight `backend/requirements-demo.txt`) and `frontend/node_modules`, and serves real SQLite persistence, CM coding, FHIR R4 export, and 10s staged demo playback without requiring local GPU weights (`AMR_DEMO_CACHE=1` by default; set `AMR_DEMO_CACHE=0` to force live GPU execution on all clips).
+
+---
+
 ## System Overview & 100% Local Route A Architecture
 
 AMR Pulse runs end-to-end on local hardware without calling external cloud APIs.

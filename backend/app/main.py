@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -14,12 +15,14 @@ from starlette.concurrency import run_in_threadpool
 
 from app import db
 from app.asr import preprocess_audio
+from app.demo_cache import get_demo_cache_delay_s, lookup_cached_demo_audio
 from app.fhir import to_fhir_bundle
 from app.gpu_manager import GPUPipelineManager
 from app.pipeline import analyze_and_store
 from app.schemas import (
     AMRReportRecord,
     DomainType,
+    LLMExtractionOutput,
     ReviewStatusType,
     ReviewUpdateRequest,
     WardSummary,
@@ -103,8 +106,8 @@ def _get_gpu_manager(request: Request) -> GPUPipelineManager:
     return manager
 
 
-async def _save_and_preprocess_audio(upload: UploadFile, tmp_dir: Path) -> tuple[Path, float, float]:
-    """Validate uploaded audio, persist to temp storage, and normalize to 16 kHz mono WAV."""
+async def _read_validated_audio(upload: UploadFile) -> tuple[str, bytes]:
+    """Validate audio filename extension and read non-empty bytes from upload."""
     suffix = Path(upload.filename or "audio.wav").suffix.lower() or ".wav"
     if suffix not in ALLOWED_AUDIO_EXTENSIONS:
         raise HTTPException(
@@ -115,13 +118,22 @@ async def _save_and_preprocess_audio(upload: UploadFile, tmp_dir: Path) -> tuple
     raw_bytes = await upload.read()
     if not raw_bytes:
         raise HTTPException(status_code=400, detail="Uploaded audio file is empty.")
+    return suffix, raw_bytes
 
+
+async def _preprocess_raw_audio(raw_bytes: bytes, suffix: str, tmp_dir: Path) -> tuple[Path, float, float]:
+    """Persist validated audio bytes to temp storage and normalize to 16 kHz mono WAV."""
     raw_path = tmp_dir / f"input{suffix}"
     wav_path = tmp_dir / "preprocessed_16k.wav"
     raw_path.write_bytes(raw_bytes)
 
     try:
         duration_s, speech_s = await run_in_threadpool(preprocess_audio, raw_path, wav_path)
+    except ImportError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Live audio dependencies not installed ({exc}). Use the 4 preloaded demo clips or install backend/requirements.txt.",
+        ) from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -142,10 +154,24 @@ async def transcribe_audio_endpoint(
     language: str = Form("Kannada-English (Code-mixed)"),
 ) -> ASRMetadata:
     """Convert uploaded audio to 16 kHz mono WAV, run VAD, and transcribe locally."""
+    suffix, raw_bytes = await _read_validated_audio(audio)
+    cached = lookup_cached_demo_audio(raw_bytes)
+    if cached is not None:
+        delay = min(2.5, get_demo_cache_delay_s())
+        if delay > 0:
+            await asyncio.sleep(delay)
+        return ASRMetadata(**cached["asr_meta"])
+
     manager = _get_gpu_manager(request)
     with tempfile.TemporaryDirectory(prefix="amr_transcribe_") as tmp:
-        wav_path, duration_s, speech_s = await _save_and_preprocess_audio(audio, Path(tmp))
-        asr_res = await run_in_threadpool(manager.transcribe_audio, wav_path, language)
+        wav_path, duration_s, speech_s = await _preprocess_raw_audio(raw_bytes, suffix, Path(tmp))
+        try:
+            asr_res = await run_in_threadpool(manager.transcribe_audio, wav_path, language)
+        except (FileNotFoundError, ImportError, RuntimeError) as exc:
+            raise HTTPException(
+                status_code=503,
+                detail=f"Local ASR runtime unavailable ({exc}). Use the 4 cached demo clips or configure local ASR weights.",
+            ) from exc
 
     return ASRMetadata(
         transcript=asr_res["transcript"],
@@ -166,18 +192,24 @@ async def analyze_text_endpoint(request: Request, payload: AnalyzeRequest) -> AM
         raise HTTPException(status_code=400, detail="report_text must not be empty.")
 
     manager = _get_gpu_manager(request)
-    return await run_in_threadpool(
-        analyze_and_store,
-        worker_id=payload.worker_id,
-        household_code=payload.household_code,
-        ward=payload.ward,
-        visit_week=payload.visit_week,
-        domain=payload.domain,
-        subject_or_setting=payload.subject_or_setting,
-        language=payload.language,
-        report_text=payload.report_text,
-        gpu_manager=manager,
-    )
+    try:
+        return await run_in_threadpool(
+            analyze_and_store,
+            worker_id=payload.worker_id,
+            household_code=payload.household_code,
+            ward=payload.ward,
+            visit_week=payload.visit_week,
+            domain=payload.domain,
+            subject_or_setting=payload.subject_or_setting,
+            language=payload.language,
+            report_text=payload.report_text,
+            gpu_manager=manager,
+        )
+    except (FileNotFoundError, ImportError, RuntimeError) as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Local LLM runtime unavailable ({exc}). Use the 4 cached demo audio clips or start llama-server / set AMR_LLM_URL.",
+        ) from exc
 
 
 @app.post("/api/intake-audio", response_model=IntakeAudioResponse)
@@ -197,19 +229,44 @@ async def intake_audio_endpoint(
     if not consent:
         raise HTTPException(status_code=400, detail="Participant consent is required before intake.")
 
+    suffix, raw_bytes = await _read_validated_audio(audio)
+    cached = lookup_cached_demo_audio(raw_bytes)
     manager = _get_gpu_manager(request)
-    with tempfile.TemporaryDirectory(prefix="amr_intake_") as tmp:
-        wav_path, duration_s, speech_s = await _save_and_preprocess_audio(audio, Path(tmp))
-        asr_res, llm_out = await run_in_threadpool(
-            manager.intake_audio,
-            wav_path,
-            language,
-            domain,
-        )
 
-    transcript = asr_res["transcript"].strip()
-    if not transcript:
-        raise HTTPException(status_code=422, detail="ASR produced an empty transcript from audio.")
+    if cached is not None:
+        delay = get_demo_cache_delay_s()
+        if delay > 0:
+            await asyncio.sleep(delay)
+        asr_meta = ASRMetadata(**cached["asr_meta"])
+        transcript = asr_meta.transcript.strip()
+        llm_out = LLMExtractionOutput.model_validate(cached["llm_output"])
+    else:
+        with tempfile.TemporaryDirectory(prefix="amr_intake_") as tmp:
+            wav_path, duration_s, speech_s = await _preprocess_raw_audio(raw_bytes, suffix, Path(tmp))
+            try:
+                asr_res, llm_out = await run_in_threadpool(
+                    manager.intake_audio,
+                    wav_path,
+                    language,
+                    domain,
+                )
+            except (FileNotFoundError, ImportError, RuntimeError) as exc:
+                raise HTTPException(
+                    status_code=503,
+                    detail=f"Live ASR/LLM runtime unavailable ({exc}). Use the 4 cached demo audio clips or configure local GPU weights.",
+                ) from exc
+
+        transcript = asr_res["transcript"].strip()
+        if not transcript:
+            raise HTTPException(status_code=422, detail="ASR produced an empty transcript from audio.")
+        asr_meta = ASRMetadata(
+            transcript=transcript,
+            detected_language=asr_res["detected_language"],
+            duration_s=duration_s,
+            speech_s=speech_s,
+            model=asr_res["model"],
+            latency_s=asr_res["latency_s"],
+        )
 
     record = await run_in_threadpool(
         analyze_and_store,
@@ -223,14 +280,6 @@ async def intake_audio_endpoint(
         report_text=transcript,
         gpu_manager=manager,
         llm_output=llm_out,
-    )
-    asr_meta = ASRMetadata(
-        transcript=transcript,
-        detected_language=asr_res["detected_language"],
-        duration_s=duration_s,
-        speech_s=speech_s,
-        model=asr_res["model"],
-        latency_s=asr_res["latency_s"],
     )
     return IntakeAudioResponse(**record.model_dump(), asr_meta=asr_meta)
 

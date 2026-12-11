@@ -10,10 +10,6 @@ import time
 from pathlib import Path
 from typing import Any
 
-import soundfile as sf
-import torch
-from faster_whisper.vad import get_speech_timestamps
-
 DEFAULT_INDIC_TRANSCRIBE_DIR = Path("/home/prtyksh/models/indic-transcribe-core")
 DEFAULT_SRAVAANI_DIR = Path("/home/prtyksh/models/sravaani-1.0")
 TARGET_SAMPLE_RATE = 16000
@@ -72,6 +68,9 @@ def preprocess_audio(input_path: Path, out_wav: Path) -> tuple[float, float]:
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if proc.returncode != 0:
         raise RuntimeError(f"ffmpeg conversion failed: {proc.stderr.strip() or 'unknown error'}")
+
+    import soundfile as sf
+    from faster_whisper.vad import get_speech_timestamps
 
     audio, sr = sf.read(str(out_wav), dtype="float32", always_2d=False)
     if audio.ndim > 1:
@@ -134,6 +133,7 @@ class ASREngine:
             raise FileNotFoundError(f"ASR model directory not found: {self.model_dir}")
 
         if self.backend == "sravaani":
+            import torch
             from transformers import AutoModel
 
             device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -165,6 +165,10 @@ class ASREngine:
             self._model = None
         self._long_form = None
         gc.collect()
+        try:
+            import torch
+        except ImportError:
+            return
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
@@ -174,6 +178,8 @@ class ASREngine:
         language: str = "Kannada-English (Code-mixed)",
     ) -> dict[str, Any]:
         """Transcribe a preprocessed 16 kHz mono WAV file and return text + metadata."""
+        import soundfile as sf
+
         self.load()
         lang_code = map_asr_language(language)
         info = sf.info(str(wav_path))
@@ -187,6 +193,8 @@ class ASREngine:
             detected_lang = lang_code or "kn"
         elif duration_s > LONG_AUDIO_THRESHOLD_S:
             if lang_code is None:
+                import torch
+
                 wav_data, _ = sf.read(str(wav_path), dtype="float32")
                 detected_lang = self._long_form.identify_long(self._model, torch.as_tensor(wav_data))
             else:
