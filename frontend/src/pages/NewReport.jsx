@@ -9,6 +9,11 @@ import {
   getCurrentIsoWeek,
   splitQuoteParts,
 } from "../utils/recordHelpers";
+import {
+  buildClientFhirBundle,
+  buildStaticDemoIntakeResponse,
+  matchCachedDemoSample,
+} from "../utils/staticDemoEngine";
 import "./NewReport.css";
 
 function createInitialForm() {
@@ -306,10 +311,6 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
       setErrorMessage(validationError);
       return;
     }
-    if (!backendOnline) {
-      setErrorMessage("Local AI backend is offline. Type the observation text below to run offline rule classification.");
-      return;
-    }
 
     setElapsedSec(0);
     setSubmitting(true);
@@ -318,18 +319,43 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
     setFhirBundle(null);
     setFhirError("");
     try {
-      const metadata = buildNormalizedPayload();
-      const response = await intakeAudio(audioBlob, metadata);
-      const { asr_meta: returnedAsr, ...record } = response;
-      setAsrMeta(returnedAsr || null);
-      setFormData((prev) => ({
-        ...prev,
-        reportText: record.transcript || prev.reportText,
-      }));
-      if (onIntakeResult) {
-        await onIntakeResult(record);
+      if (backendOnline) {
+        const metadata = buildNormalizedPayload();
+        const response = await intakeAudio(audioBlob, metadata);
+        const { asr_meta: returnedAsr, ...record } = response;
+        setAsrMeta(returnedAsr || null);
+        setFormData((prev) => ({
+          ...prev,
+          reportText: record.transcript || prev.reportText,
+        }));
+        if (onIntakeResult) {
+          await onIntakeResult(record);
+        }
+        setSubmittedRecord(record);
+      } else {
+        const cached = await matchCachedDemoSample(selectedSample, audioBlob);
+        if (!cached) {
+          setErrorMessage(
+            "Static web mode replays pre-cached demo clips (AMR-CM-01, 02, 05, 07). Run ./scripts/dev.sh locally for live microphone ASR."
+          );
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 9200));
+        const { record, asrMeta: cachedAsr } = buildStaticDemoIntakeResponse(
+          cached,
+          formData,
+          Math.floor(Math.random() * 900)
+        );
+        setAsrMeta(cachedAsr);
+        setFormData((prev) => ({
+          ...prev,
+          reportText: record.transcript || prev.reportText,
+        }));
+        if (onIntakeResult) {
+          await onIntakeResult(record);
+        }
+        setSubmittedRecord(record);
       }
-      setSubmittedRecord(record);
       setTimeout(() => {
         extractionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 60);
@@ -386,11 +412,12 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
   async function handleLoadFhir() {
     const signalId = submittedRecord?.visit_context?.signal_id;
     if (!signalId) return;
+    if (fhirBundle) return;
     if (submittedRecord._offline || !backendOnline) {
-      setFhirError("HL7 FHIR R4 export requires the local AI backend server to be online.");
+      setFhirError("");
+      setFhirBundle(buildClientFhirBundle(submittedRecord));
       return;
     }
-    if (fhirBundle) return;
     setFhirLoading(true);
     setFhirError("");
     try {
@@ -649,7 +676,9 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
                     <span className="expected-chip">
                       {backendOnline
                         ? "Audio ready for local indic-transcribe-core ASR"
-                        : "Local backend offline; type text observation below to test offline rules"}
+                        : selectedSample
+                          ? "Demo clip ready for cached GPU replay + CM/FHIR pipeline"
+                          : "Static web mode supports the 4 preloaded demo clips"}
                     </span>
                   </div>
                 )}
@@ -883,7 +912,7 @@ function NewReport({ onSubmit, onIntakeResult, onBack, backendOnline }) {
                   type="button"
                   className="btn-editorial-primary"
                   onClick={handleRecordAndAnalyse}
-                  disabled={!backendOnline || transcribing || submitting || isRecording}
+                  disabled={transcribing || submitting || isRecording}
                 >
                   {submitting && pipelineStage === "full"
                     ? `Running Voice to Clinical Extraction (${elapsedSec.toFixed(1)}s)...`

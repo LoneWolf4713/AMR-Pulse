@@ -16,16 +16,23 @@ import {
   computeOfflineWardSummaries,
   normalizeStoredReport,
 } from "./utils/recordHelpers";
+import { createSeedDemoReports } from "./utils/staticDemoEngine";
 import "./App.css";
 
 const STORAGE_KEY = "amr-pulse-reports";
+const IS_STATIC_DEPLOY =
+  typeof window !== "undefined" &&
+  !["localhost", "127.0.0.1"].includes(window.location.hostname);
 
 function loadStoredReports() {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return Array.isArray(raw) ? raw.map(normalizeStoredReport) : [];
+    if (Array.isArray(raw) && raw.length > 0) {
+      return raw.map(normalizeStoredReport);
+    }
+    return IS_STATIC_DEPLOY ? createSeedDemoReports() : [];
   } catch {
-    return [];
+    return IS_STATIC_DEPLOY ? createSeedDemoReports() : [];
   }
 }
 
@@ -33,9 +40,9 @@ function App() {
   const [activePage, setActivePage] = useState("overview");
   const [reports, setReports] = useState(loadStoredReports);
   const [remoteWardSummaries, setRemoteWardSummaries] = useState([]);
-  const [backendOnline, setBackendOnline] = useState(null);
+  const [backendOnline, setBackendOnline] = useState(IS_STATIC_DEPLOY ? false : null);
   const [healthInfo, setHealthInfo] = useState(null);
-  const [loadingData, setLoadingData] = useState(true);
+  const [loadingData, setLoadingData] = useState(!IS_STATIC_DEPLOY);
 
   useEffect(() => {
     if (backendOnline === false) {
@@ -61,6 +68,7 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (IS_STATIC_DEPLOY) return;
     const controller = new AbortController();
     Promise.all([
       checkHealth(controller.signal),
@@ -155,7 +163,9 @@ function App() {
 
   async function handleIntakeResult(record) {
     setReports((prev) => [record, ...prev]);
-    await refreshWardAnalytics();
+    if (backendOnline) {
+      await refreshWardAnalytics();
+    }
   }
 
   async function handleReviewReport(signalId, reviewPayload) {
@@ -203,14 +213,15 @@ function App() {
         onNavigate={handleNavigate}
         backendOnline={backendOnline}
         healthInfo={healthInfo}
+        isStaticDeploy={IS_STATIC_DEPLOY}
       />
 
       <main>
-        {backendOnline === false && (
+        {backendOnline === false && !IS_STATIC_DEPLOY && (
           <div className="offline-banner-wrap">
             <div className="offline-banner" role="status">
               <div>
-                <strong>Local AI server offline.</strong> Running in browser fallback mode (local rule classifier &amp; device storage). Start FastAPI on <strong>127.0.0.1:8000</strong> for Kannada ASR, Gemma 4 extraction, CM coding, and FHIR R4 export.
+                <strong>Local AI server offline.</strong> Running in browser fallback mode (cached demo clips, local rule classifier &amp; FHIR export). Start FastAPI on <strong>127.0.0.1:8000</strong> for live microphone Kannada ASR and Gemma 4 inference.
               </div>
               <button
                 type="button"

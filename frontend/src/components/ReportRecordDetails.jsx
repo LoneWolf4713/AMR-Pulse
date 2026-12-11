@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { fetchFhirBundle } from "../api";
 import { downloadJsonFile, splitQuoteParts } from "../utils/recordHelpers";
+import { buildClientFhirBundle } from "../utils/staticDemoEngine";
 
 const ASSERTION_LABELS = {
   reported: "Antimicrobial Event Reported",
@@ -45,11 +46,12 @@ function ReportRecordDetails({ record, backendOnline = false }) {
   const quoteParts = splitQuoteParts(record.transcript, audit.supporting_quote);
 
   async function handleFhirLoad() {
+    if (fhirBundle) return;
     if (record._offline || !backendOnline) {
-      setFhirError("HL7 FHIR R4 export requires the local AI backend server to be online.");
+      setFhirError("");
+      setFhirBundle(buildClientFhirBundle(record));
       return;
     }
-    if (fhirBundle) return;
     setFhirLoading(true);
     setFhirError("");
     try {

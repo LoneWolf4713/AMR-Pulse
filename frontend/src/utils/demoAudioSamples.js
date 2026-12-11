@@ -2,11 +2,13 @@
  * Verified synthetic Kannada/code-mixed sample clips generated with indic-parler-tts
  * for live demos when microphone recording is unavailable.
  */
+const SAMPLE_BASE = `${import.meta.env.BASE_URL}samples/`;
+
 export const DEMO_AUDIO_SAMPLES = [
   {
     id: "AMR-CM-01",
     filename: "AMR-CM-01.wav",
-    url: "/samples/AMR-CM-01.wav",
+    url: `${SAMPLE_BASE}AMR-CM-01.wav`,
     shortLabel: "Amoxicillin (Leftover)",
     domain: "Human",
     language: "Kannada-English (Code-mixed)",
@@ -24,7 +26,7 @@ export const DEMO_AUDIO_SAMPLES = [
   {
     id: "AMR-CM-02",
     filename: "AMR-CM-02.wav",
-    url: "/samples/AMR-CM-02.wav",
+    url: `${SAMPLE_BASE}AMR-CM-02.wav`,
     shortLabel: "Azithromycin (OTC)",
     domain: "Human",
     language: "Kannada-English (Code-mixed)",
@@ -42,6 +44,7 @@ export const DEMO_AUDIO_SAMPLES = [
   {
     id: "AMR-CM-05",
     filename: "AMR-CM-05.wav",
+    url: `${SAMPLE_BASE}AMR-CM-05.wav`,
     shortLabel: "Doxycycline (Livestock)",
     domain: "Animal",
     language: "Kannada-English (Code-mixed)",
@@ -59,6 +62,7 @@ export const DEMO_AUDIO_SAMPLES = [
   {
     id: "AMR-CM-07",
     filename: "AMR-CM-07.wav",
+    url: `${SAMPLE_BASE}AMR-CM-07.wav`,
     shortLabel: "Amoxicillin (Denied)",
     domain: "Human",
     language: "Kannada-English (Code-mixed)",

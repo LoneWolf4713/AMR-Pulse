@@ -1,4 +1,4 @@
-function Header({ activePage, onNavigate, backendOnline, healthInfo }) {
+function Header({ activePage, onNavigate, backendOnline, healthInfo, isStaticDeploy = false }) {
   let statusText = "Checking local AI...";
   let statusClass = "status-checking";
 
@@ -8,8 +8,10 @@ function Header({ activePage, onNavigate, backendOnline, healthInfo }) {
       : "Local API · Cached Demo & CM/FHIR";
     statusClass = "status-online";
   } else if (backendOnline === false) {
-    statusText = "Offline Fallback";
-    statusClass = "status-offline";
+    statusText = isStaticDeploy
+      ? "Static Demo · Cached GPU + CM/FHIR"
+      : "Offline Fallback";
+    statusClass = isStaticDeploy ? "status-online" : "status-offline";
   }
 
   const titleHint =
